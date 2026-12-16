@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ebru · Turkish marbling</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body {
+    background: radial-gradient(120% 120% at 30% 20%, #4a3324 0%, #2b1c13 55%, #1a110b 100%);
+    font: 500 13px/1.2 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #f3e9d8; user-select: none; -webkit-user-select: none;
+  }
+  #tray { position: fixed; inset: 12px; border-radius: 10px; overflow: hidden;
+    box-shadow: 0 0 0 1px #0008, 0 0 0 5px #5b4130, 0 0 0 6px #0009, 0 12px 40px #000a; }
+  #view { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  #rim { position: absolute; inset: 0; pointer-events: none; border-radius: 10px;
+    box-shadow: inset 0 0 0 1px #0005, inset 0 10px 28px -8px #0009, inset 0 -6px 20px -10px #0006, inset 8px 0 22px -12px #0007, inset -8px 0 22px -12px #0007; }
+  #hint { position: fixed; left: 50%; top: 34px; transform: translateX(-50%); padding: 9px 16px; border-radius: 999px;
+    background: #1c1410c9; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    font-size: 14px; letter-spacing: .01em; pointer-events: none; opacity: 0; transition: opacity .6s; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  #hint.on { opacity: 1; }
+  #bar { position: fixed; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: calc(26px + env(safe-area-inset-bottom));
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 18px; max-width: calc(100vw - 36px);
+    background: #1c1410d6; backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: 0 8px 30px #0008, inset 0 1px 0 #fff1; flex-wrap: wrap; justify-content: center; }
+  .grp { display: flex; align-items: center; gap: 4px; }
+  .sep { width: 1px; height: 26px; background: #fff2; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; border-radius: 12px; padding: 7px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 52px; opacity: .72; transition: background .15s, opacity .15s; }
+  button:hover { background: #fff1; opacity: 1; }
+  button.on { background: #f3e9d8; color: #2b1c13; opacity: 1; }
+  button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  button small { font-size: 11px; font-weight: 600; }
+  button.txt { flex-direction: row; min-width: 0; padding: 9px 12px; font-size: 12.5px; font-weight: 600; }
+  #menu { position: fixed; left: 0; right: 0; margin: 0 auto; width: min(360px, calc(100vw - 36px)); bottom: calc(92px + env(safe-area-inset-bottom));
+    display: none; flex-direction: column; gap: 2px; padding: 8px; border-radius: 16px; background: #1c1410ee; max-height: 60vh; overflow: auto;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 30px #0008, inset 0 1px 0 #fff1; }
+  #menu.on { display: flex; }
+  #menu .item { flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px 12px; text-align: left; width: 100%; }
+  #menu .item b { font-size: 14px; } #menu .item span { font-size: 12px; opacity: .75; font-weight: 400; }
+  #cur { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fffd; box-shadow: 0 0 0 1px #0007, 0 2px 6px #0006; pointer-events: none; opacity: 0; transition: opacity .25s; }
+  .sw { width: 28px; height: 28px; min-width: 0; padding: 0; border-radius: 50%; opacity: 1; border: 2px solid #0000;
+    box-shadow: inset 0 0 0 1px #0004, 0 1px 3px #0006; transition: transform .15s; }
+  .sw:hover { transform: scale(1.12); }
+  .sw.on { border-color: #f3e9d8; transform: scale(1.12); }
+  @media (max-width: 720px) { button small { display: none; } button { min-width: 40px; padding: 8px; } #bar { gap: 6px; } .sw { width: 25px; height: 25px; } }
+</style>
+</head>
+<body>
+<div id="tray"><canvas id="view"></canvas><div id="rim"></div></div>
+<div id="hint"></div>
+<div id="menu"></div>
+<div id="bar">
+  <div class="grp" id="tools">
+    <button data-tool="stylus" title="Stylus / biz (1)"><svg viewBox="0 0 24 24"><path d="M19 4 8.5 14.5"/><path d="M8.5 14.5c-2.5.3-3.6 2-3 4.500 2.300.500 4.200-.700 4.500-3"/></svg><small>Stylus</small></button>
+    <button data-tool="comb" title="Comb / tarak (2)"><svg viewBox="0 0 24 24"><path d="M3 7h18"/><path d="M5 7v10M8.500 7v10M12 7v10M15.500 7v10M19 7v10"/></svg><small>Comb</small></button>
+<button data-tool="wide" title="Wide comb, as wide as the tray (5)"><svg viewBox="0 0 24 24"><path d="M3 7h18"/><path d="M4 7v10M6.3 7v10M8.600 7v10M10.900 7v10M13.200 7v10M15.500 7v10M17.800 7v10M20 7v10"/></svg><small>Wide</small></button>
+    <button data-tool="sprinkle" title="Sprinkle / fırça (3)"><svg viewBox="0 0 24 24"><circle cx="6" cy="8" r="1.6"/><circle cx="13" cy="5.500" r="1"/><circle cx="17.500" cy="11" r="2.300"/><circle cx="9.500" cy="15" r="2.600"/><circle cx="17" cy="18.500" r="1.200"/></svg><small>Sprinkle</small></button>
+    <button data-tool="drop" title="Drop / damla (4)"><svg viewBox="0 0 24 24"><path d="M12 3.500c3.500 4.200 5.500 7.200 5.500 10a5.500 5.500 0 0 1-11 0c0-2.800 2-5.800 5.500-10Z"/></svg><small>Drop</small></button>
+    <button data-tool="line" title="Line of paint from a loaded stylus: stems and leaves (6)"><svg viewBox="0 0 24 24"><path d="M4 20c3-9 8-14 16-16"/><path d="M4 20c6-3 11-8 16-16"/></svg><small>Line</small></button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp" id="swatches"></div>
+  <button class="txt" id="pal" title="Change palette (P)">Klasik</button>
+  <div class="sep"></div>
+  <div class="grp">
+    <button class="txt" id="replay" title="Watch a painting being made">Replay</button>
+    <button class="txt" id="clear" title="Fresh tray (C)">Clear</button>
+    <button class="txt" id="save" title="Lift the print as PNG (S)">Save</button>
+  </div>
+</div>
+<script>
+'use strict';
+/* Ebru: vector marbling.
+   - Every drop of paint is a closed polygon. A new drop pushes all existing paint outward with the
+     exact area-preserving marbling map  P' = C + (P-C)·sqrt(1 + r²/|P-C|²), applied gradually so it spreads.
+   - Stylus and comb stir a small incompressible fluid grid; polygon vertices are carried by that flow.
+   - Polygons are re-sampled as they stretch, so edges stay crisp forever.
+   - A WebGL pass refracts and lights the paint through a rippling water height-field. */
+
+const $ = s => document.querySelector(s);
+const view = $('#view'), tray = $('#tray'), hint = $('#hint');
+const gl = view.getContext('webgl2', { antialias: false, alpha: false });
+const v2d = gl ? null : view.getContext('2d');
+const paint = document.createElement('canvas');
+const ctx = paint.getContext('2d');
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+let seed = (Date.now() ^ 0x9e3779b9) >>> 0;
+function rand() { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+const rnd = (a, b) => a + rand() * (b - a);
+const gauss = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(6.2831853 * rand());
+
+let W = 0, H = 0, dpr = 1, pscale = 1;
+
+/* ---------- palettes ---------- */
+// c: the six paints.  ground: [paint, share, stone size?] for the opening ground, roughly in the order they start falling
+const PALETTES = [
+  { name: 'Klasik',    c: ['#27375a', '#8e3029', '#cfa04b', '#5c8f88', '#e6d6b6', '#262121'], speck: [4, 2, 4, 1, 3], ground: [[2, .5], [1, .36, .8], [3, .45], [4, .36, .8], [0, .9], [2, .26, .6], [1, .09, .5], [3, .06, .45]] },
+  { name: 'Lale',      speck: [4, 3, 2, 4, 0], c: ['#34684a', '#b02a3c', '#e2909d', '#e0b04e', '#f7ecd9', '#3a2140'], ground: [[5, .3], [3, .5, .7], [0, .9], [2, .7], [1, 1.0]] },
+  { name: 'Deniz',     speck: [4, 3, 1, 4, 2], c: ['#2d5f9c', '#48a9a5', '#dd7559', '#b3dccb', '#f2e4c0', '#132c50'], ground: [[5, .7], [2, .3, .7], [3, .7], [1, .9], [0, 1.0]] },
+  { name: 'Hafif',     speck: [4, 3, 5, 4, 4], c: ['#2f6648', '#b3202e', '#ea909a', '#c3d3e4', '#e6ecf1', '#a3b9d4'], ground: [[3, .7], [4, .6, .9], [5, .45, .8], [4, .35, .6], [3, .25, .55]] },
+  { name: 'Gece',      speck: [4, 3, 5, 4, 3], c: ['#74b07c', '#f5f0e3', '#e8b23e', '#213659', '#2d4f72', '#16243c'], ground: [[3, .7], [4, .6, .85], [5, .5, .8], [4, .3, .6], [3, .25, .55]] },
+  { name: 'Gül',       speck: [3, 4, 5, 3, 2], c: ['#3d6a4b', '#a5222e', '#e8989f', '#eed8c2', '#d68d8c', '#9bb18a'], ground: [[3, .7], [4, .45, .8], [5, .45, .8], [3, .5, .6], [4, .2, .5], [5, .14, .5], [0, .045, .4]] },
+  { name: 'Çini',      speck: [3, 4, 2, 3, 4], c: ['#234d44', '#a81c28', '#e8a2a6', '#efe2c8', '#8da3bf', '#2f416b'], ground: [[3, .7], [4, .5, .8], [3, .5, .6], [4, .3, .55], [3, .3, .5], [2, .1, .45]] },
+  { name: 'Günbatımı', speck: [4, 2, 1, 4, 3], c: ['#a03a68', '#e07340', '#eeb441', '#266a72', '#f9dfbd', '#44233f'], ground: [[5, .6], [3, .4, .7], [2, .7], [1, .9], [0, 1.0]] },
+];
+let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
+function hexHsl(h) {
+  const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let hh = 0, s = 0;
+  if (d) { s = d / (1 - Math.abs(2 * l - 1)); hh = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; }
+  return [hh * 60, s * 100, l * 100];
+}
+function shade(hex, amt = 1) {
+  const [h, s, l] = hexHsl(hex);
+  return 'hsl(' + ((h + rnd(-2.5, 2.5) * amt + 360) % 360).toFixed(1) + ',' + clamp(s + rnd(-5, 5) * amt, 0, 100).toFixed(1) + '%,' + clamp(l + rnd(-5.5, 5.5) * amt * (l > 80 ? 0.4 : 1), 4, 96).toFixed(1) + '%)';
+}
+function nextColor() {
+  const c = PALETTES[palIdx].c;
+  if (colorIdx >= 0) return shade(c[colorIdx]);
+  autoIdx = (autoIdx + 1) % c.length;
+  return shade(c[autoIdx]);
+}
+
+/* ---------- paint polygons ---------- */
+let polys = [], growing = [], totalVerts = 0, paintDirty = true, paintArea = 0;
+function makeDrop(x, y, r, color, alpha = rnd(0.88, 1)) {
+  const r0 = Math.min(r, 2), n = 12, cap = 64;
+  const p = { x: new Float32Array(cap), y: new Float32Array(cap), n, color, hsl: (color.match(/[\d.]+/g) || [0, 0, 50]).map(Number), base: alpha, thick: -1, a0: 0, lw: 0, dirty: true, grow: 1,
+              minx: x - r0, miny: y - r0, maxx: x + r0, maxy: y + r0 };
+  applyDrop(x, y, r0 * r0, r * r, null);
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2831853; p.x[i] = x + Math.cos(a) * r0; p.y[i] = y + Math.sin(a) * r0; }
+  polys.push(p);
+  const g = { x, y, pending: r * r - r0 * r0, total: r * r, tau: 0.09 + r / 380, poly: p, held: false };
+  growing.push(g);
+  bump(x, y, clamp(r * 0.55, 7, 26), -(0.35 + Math.min(r, 60) / 55), true);
+  return g;
+}
+// a line of paint left by a loaded stylus: one thin polygon along pts, half-width rf(u) for u in 0..1
+function makeTrail(pts, rf, color, alpha = 1, push = true) {
+  if (alpha < 1) color = color.replace('hsl(', 'hsla(').replace(/\)$/, ',' + alpha + ')');   // a thin line of paint lets the ground show through
+  for (let k = 0; k < 2; k++) pts = chaikin(pts);
+  const c = [pts[0]], step = 2.2;
+  for (let i = 1, need = step; i < pts.length; i++) {
+    let [ax, ay] = pts[i - 1]; const [bx, by] = pts[i]; let d = Math.hypot(bx - ax, by - ay);
+    while (d >= need) { const t = need / d; ax += (bx - ax) * t; ay += (by - ay) * t; c.push([ax, ay]); d -= need; need = step; }
+    need -= d;
+  }
+  const m = c.length, n = 2 * m;
+  if (push) { const was = restLive; restLive = true;          // the paint makes room for itself: the ground is pushed aside all along the line
+    for (let i = 0; i < m; i++) applyDrop(c[i][0], c[i][1], 2 * Math.max(0.35, rf(i / (m - 1))) * step / Math.PI, 600, null);
+    restLive = was; }
+  const p = { x: new Float32Array(n * 2), y: new Float32Array(n * 2), n, color, hsl: (color.match(/[\d.]+/g) || [0, 0, 50]).map(Number), base: 1, thick: -1, a0: 0, lw: 0, dirty: true, grow: 1, minx: 1e9, miny: 1e9, maxx: -1e9, maxy: -1e9 };
+  for (let i = 0; i < m; i++) {
+    const a = c[Math.max(0, i - 1)], b = c[Math.min(m - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, r = Math.max(0.35, rf(i / (m - 1)));
+    p.x[i] = c[i][0] + nx * r; p.y[i] = c[i][1] + ny * r; p.x[n - 1 - i] = c[i][0] - nx * r; p.y[n - 1 - i] = c[i][1] - ny * r;
+  }
+  for (let i = 0; i < n; i++) { p.minx = Math.min(p.minx, p.x[i]); p.maxx = Math.max(p.maxx, p.x[i]); p.miny = Math.min(p.miny, p.y[i]); p.maxy = Math.max(p.maxy, p.y[i]); }
+  polys.push(p);
+  for (const [qx, qy] of c) { const i = clamp(Math.round(qx * icx + 0.5), 0, nx - 1), j = clamp(Math.round(qy * icx + 0.5), 0, ny - 1); MK[i + j * nx] = 0; }
+  restDirty = true;
+  bump(c[m >> 1][0], c[m >> 1][1], 10, -0.5, true);
+  return p;
+}
+// push everything away from (cx,cy) as a drop there gains area da (in r² units)
+// Only the near field is done here, vertex by vertex; beyond reach() the (smooth) push is applied through the coarse grid in confine().
+const reach = total => 60 + 3.5 * Math.sqrt(total);
+function applyDrop(cx, cy, da, total, self) {
+  const cut = reach(total), cut2 = cut * cut, in2 = cut2 * 0.36, iw = 1 / (cut2 - in2);
+  if (restLive) restDrop(cx, cy, da, cut, self ? self.total - self.pending : 0);
+  for (let q = 0; q < polys.length; q++) {
+    const p = polys[q];
+    const ex = cx < p.minx ? p.minx - cx : cx > p.maxx ? cx - p.maxx : 0;
+    const ey = cy < p.miny ? p.miny - cy : cy > p.maxy ? cy - p.maxy : 0;
+    if (ex * ex + ey * ey > cut2) continue;
+    const x = p.x, y = p.y, n = p.n;
+    for (let i = 0; i < n; i++) {
+      const dx = x[i] - cx, dy = y[i] - cy, d2 = dx * dx + dy * dy;
+      if (d2 >= cut2) continue;
+      let m = Math.sqrt(1 + da / (d2 + 1e-6)) - 1;
+      if (d2 > in2) { const t = (cut2 - d2) * iw; m *= t * t * (3 - 2 * t); }
+      x[i] += dx * m; y[i] += dy * m;
+    }
+    p.dirty = true;
+  }
+  for (const g of growing) {
+    if (g === self) continue;
+    const dx = g.x - cx, dy = g.y - cy, d2 = dx * dx + dy * dy;
+    if (d2 >= cut2) continue;
+    let m = Math.sqrt(1 + da / (d2 + 1e-6)) - 1;
+    if (d2 > in2) { const t = (cut2 - d2) * iw; m *= t * t * (3 - 2 * t); }
+    g.x += dx * m; g.y += dy * m;
+  }
+}
+// The tray is finite. A spreading drop cannot push paint through the walls, so once the surface is crowded
+// the paint already there has to give way. The exact marbling map handles the drop itself; this adds the smooth
+// correction (uniform compression plus a harmonic field that cancels the flow through the walls), solved on a coarse grid.
+let mnx = 0, mny = 0, mhx = 1, mhy = 1, PSI, CU, CV, GL_, GR_, GT_, GB_;
+const srcX = [], srcY = [], srcA = [], srcT = [], farX = [], farY = [], farA = [], farT = [], BLEED = 16;
+function initConfine() {
+  const h = Math.max(10, Math.sqrt(W * H / 6000));
+  mnx = Math.ceil((W + 2 * BLEED) / h); mny = Math.ceil((H + 2 * BLEED) / h); mhx = (W + 2 * BLEED) / mnx; mhy = (H + 2 * BLEED) / mny;
+  const n = (mnx + 2) * (mny + 2);
+  PSI = new Float32Array(n); CU = new Float32Array(n); CV = new Float32Array(n);
+  GL_ = new Float32Array(mny + 2); GR_ = new Float32Array(mny + 2); GT_ = new Float32Array(mnx + 2); GB_ = new Float32Array(mnx + 2);
+}
+function confine(f) {
+  const ns = srcA.length, sw = mnx + 2, nf = farA.length;
+  for (let s = 0; s < nf; s++) { const c = reach(farT[s]); farT[s] = c * c; }
+  let sum = 0; for (let s = 0; s < ns; s++) sum += srcA[s];
+  const X0 = -BLEED, Y0 = -BLEED, X1 = W + BLEED, Y1 = H + BLEED, BW = X1 - X0, BH = Y1 - Y0;
+  const k = Math.PI * sum / (2 * BW * BH);
+  const flow = (x, y, nxo, nyo) => {            // paint pushed outward through a wall point by the growing drops
+    let u = 0;
+    for (let s = 0; s < ns; s++) { const dx = x - srcX[s], dy = y - srcY[s], m = Math.sqrt(1 + srcA[s] / (dx * dx + dy * dy + 1e-6)) - 1; u += (dx * nxo + dy * nyo) * m; }
+    return u;
+  };
+  for (let j = 1; j <= mny; j++) { const y = Y0 + (j - 0.5) * mhy; GL_[j] = (k * BW / 2 - flow(X0, y, -1, 0)) * mhx; GR_[j] = (k * BW / 2 - flow(X1, y, 1, 0)) * mhx; }
+  for (let i = 1; i <= mnx; i++) { const x = X0 + (i - 0.5) * mhx; GT_[i] = (k * BH / 2 - flow(x, Y0, 0, -1)) * mhy; GB_[i] = (k * BH / 2 - flow(x, Y1, 0, 1)) * mhy; }
+  const ax = 1 / (mhx * mhx), ay = 1 / (mhy * mhy), inv = 0.5 / (ax + ay);
+  const ghosts = () => {
+    for (let j = 1; j <= mny; j++) { PSI[j * sw] = PSI[1 + j * sw] + GL_[j]; PSI[mnx + 1 + j * sw] = PSI[mnx + j * sw] + GR_[j]; }
+    for (let i = 1; i <= mnx; i++) { PSI[i] = PSI[i + sw] + GT_[i]; PSI[i + (mny + 1) * sw] = PSI[i + mny * sw] + GB_[i]; }
+  };
+  for (let it = 0; it < (f > 0 ? 40 : 0); it++) {
+    ghosts();
+    for (let j = 1; j <= mny; j++) for (let i = 1, q = 1 + j * sw; i <= mnx; i++, q++)
+      PSI[q] += 1.86 * ((ax * (PSI[q - 1] + PSI[q + 1]) + ay * (PSI[q - sw] + PSI[q + sw])) * inv - PSI[q]);
+  }
+  ghosts();
+  const mid = PSI[(mnx >> 1) + (mny >> 1) * sw];
+  for (let q = 0; q < PSI.length; q++) PSI[q] -= mid;
+  for (let j = 1; j <= mny; j++) for (let i = 1, q = 1 + j * sw; i <= mnx; i++, q++) {
+    let u = f * (PSI[q + 1] - PSI[q - 1]) / (2 * mhx), v = f * (PSI[q + sw] - PSI[q - sw]) / (2 * mhy);
+    const x = X0 + (i - 0.5) * mhx, y = Y0 + (j - 0.5) * mhy;
+    for (let s = 0; s < nf; s++) {                  // far field of every growing drop
+      const dx = x - farX[s], dy = y - farY[s], d2 = dx * dx + dy * dy, c2 = farT[s], i2 = c2 * 0.36;
+      if (d2 <= i2) continue;
+      const e = farA[s] / d2;
+      let m = e < 0.02 ? e * (0.5 - 0.125 * e) : Math.sqrt(1 + e) - 1;
+      if (d2 < c2) { const t = (c2 - d2) / (c2 - i2); m *= 1 - t * t * (3 - 2 * t); }
+      u += dx * m; v += dy * m;
+    }
+    CU[q] = u; CV[q] = v;
+  }
+  const cx = W / 2, cy = H / 2, ihx = 1 / mhx, ihy = 1 / mhy, kf = k * f;
+  const move = (arrx, arry, n) => {
+    for (let i = 0; i < n; i++) {
+      const x = arrx[i], y = arry[i];
+      let fx = (x - X0) * ihx + 0.5, fy = (y - Y0) * ihy + 0.5;
+      if (fx < 1) fx = 1; else if (fx > mnx) fx = mnx;
+      if (fy < 1) fy = 1; else if (fy > mny) fy = mny;
+      let a = fx | 0, b = fy | 0; if (a >= mnx) a = mnx - 1; if (b >= mny) b = mny - 1;
+      const tx = fx - a, ty = fy - b, q = a + b * sw, w0 = (1 - tx) * (1 - ty), w1 = tx * (1 - ty), w2 = (1 - tx) * ty, w3 = tx * ty;
+      arrx[i] = x - kf * (x - cx) + CU[q] * w0 + CU[q + 1] * w1 + CU[q + sw] * w2 + CU[q + sw + 1] * w3;
+      arry[i] = y - kf * (y - cy) + CV[q] * w0 + CV[q + 1] * w1 + CV[q + sw] * w2 + CV[q + sw + 1] * w3;
+    }
+  };
+  for (let q = 0; q < polys.length; q++) { const p = polys[q]; move(p.x, p.y, p.n); p.dirty = true; }
+  const one = [0], two = [0];
+  for (const g of growing) { one[0] = g.x; two[0] = g.y; move(one, two, 1); g.x = one[0]; g.y = two[0]; }
+}
+function growDrops(dt) {
+  let sum = 0; srcX.length = srcY.length = srcA.length = farX.length = farY.length = farA.length = farT.length = 0;
+  for (let i = growing.length - 1; i >= 0; i--) {
+    const g = growing[i];
+    let da = g.pending * (1 - Math.exp(-dt / g.tau));
+    if (g.pending - da < 0.4 && !g.held) da = g.pending;
+    g.pending -= da; sum += da;
+    if (da > 0) { farX.push(g.x); farY.push(g.y); farA.push(da); farT.push(g.total); if (g.x > -BLEED && g.x < W + BLEED && g.y > -BLEED && g.y < H + BLEED) { srcX.push(g.x); srcY.push(g.y); srcA.push(da); } applyDrop(g.x, g.y, da, g.total, g); }
+    if (g.pending <= 0 && !g.held) { g.poly.grow = 0; growing.splice(i, 1); }
+  }
+  if (sum > 0) {
+    const A = (W + 2 * BLEED) * (H + 2 * BLEED), c = clamp((paintArea / A - 0.5) / 0.42, 0, 1), f = c * c * (3 - 2 * c);
+    paintArea = Math.min(A, paintArea + Math.PI * sum * (1 - f));
+    confine(f);
+  }
+}
+let sx = new Float32Array(8192), sy = new Float32Array(8192);
+function resample(p, maxL, minL) {
+  const n = p.n; let x = p.x, y = p.y;
+  if (sx.length < n * 6 + 8) { sx = new Float32Array(n * 8 + 64); sy = new Float32Array(n * 8 + 64); }
+  const max2 = maxL * maxL, min2 = minL * minL;
+  let o = 0, lx = 0, ly = 0;
+  for (let i = 0; i < n; i++) {
+    const ax = x[i], ay = y[i], j = i + 1 === n ? 0 : i + 1, dx = x[j] - ax, dy = y[j] - ay, d2 = dx * dx + dy * dy;
+    const ex = ax - lx, ey = ay - ly;
+    if (o === 0 || ex * ex + ey * ey >= min2) { sx[o] = lx = ax; sy[o] = ly = ay; o++; }
+    if (d2 > max2) {
+      const k = Math.min(6, Math.ceil(Math.sqrt(d2) / maxL));
+      for (let m = 1; m < k; m++) { sx[o] = lx = ax + dx * m / k; sy[o] = ly = ay + dy * m / k; o++; }
+    }
+  }
+  if (o >= 5) {
+    if (o > x.length) { p.x = x = new Float32Array(o * 2); p.y = y = new Float32Array(o * 2); }
+    x.set(sx.subarray(0, o)); y.set(sy.subarray(0, o)); p.n = o;
+  }
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9, area = 0;
+  const lo = -500, hx = W + 500, hy = H + 500;
+  for (let i = 0, j = p.n - 1; i < p.n; j = i++) {
+    let vx = x[i], vy = y[i];
+    area += x[j] * vy - vx * y[j];
+    if (vx < lo) x[i] = vx = lo; else if (vx > hx) x[i] = vx = hx;
+    if (vy < lo) y[i] = vy = lo; else if (vy > hy) y[i] = vy = hy;
+    if (vx < a) a = vx; if (vx > c) c = vx; if (vy < b) b = vy; if (vy > d) d = vy;
+  }
+  p.minx = a; p.miny = b; p.maxx = c; p.maxy = d; p.dirty = false;
+  area = Math.abs(area); if (area > p.a0) p.a0 = area;
+  // squeezed paint (the veins) is denser than paint that spread freely (the stones)
+  const t = Math.round(p.base * (0.88 + 0.12 * clamp((p.a0 / (area + 1) - 1) / 1.2, 0, 1)) * 20) / 20;
+  if (t !== p.thick) {
+    p.thick = t; const [h, s, l] = p.hsl, thin = Math.max(0, 1 - t);
+    p.color = 'hsl(' + h + ',' + (s * (1 - thin * 0.9)).toFixed(1) + '%,' + (l + thin * 85 * (1 - l / 100)).toFixed(1) + '%)';
+  }
+}
+function tidy() {
+  const q = clamp(totalVerts / 300000, 1, 4), maxL = 3.0 * q;
+  let any = false, total = 0, w = 0;
+  for (let i = 0; i < polys.length; i++) {
+    const p = polys[i];
+    if (p.dirty) {
+      const size = Math.max(p.maxx - p.minx, p.maxy - p.miny), l = clamp(size / 7, 0.7, maxL);   // small drops get finer edges
+      resample(p, l, l * 0.2); any = true;
+    }
+    if (!p.grow && (p.maxx < -80 || p.minx > W + 80 || p.maxy < -80 || p.miny > H + 80)) continue;
+    total += p.n; polys[w++] = p;
+  }
+  polys.length = w; totalVerts = total;
+  if (any) paintDirty = true;
+}
+function drawPaint() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, paint.width, paint.height);
+  ctx.setTransform(pscale, 0, 0, pscale, 0, 0);
+  const curves = totalVerts < 400000;
+  let cur = null, curA = 1, curW = 0;        // each drop gets its own hair of overlap, so the seams between stones are not all alike
+  ctx.lineJoin = 'round';
+  const flush = () => { if (cur !== null) { ctx.fillStyle = cur; ctx.fill(); if (curW > 0.12) { ctx.strokeStyle = cur; ctx.lineWidth = curW; ctx.stroke(); } } };
+  for (let q = 0; q < polys.length; q++) {
+    const p = polys[q];
+    if (p.maxx < 0 || p.minx > W || p.maxy < 0 || p.miny > H) continue;
+    if (p.color !== cur || p.lw !== curW) { flush(); cur = p.color; curW = p.lw; ctx.beginPath(); }
+    const x = p.x, y = p.y, n = p.n;
+    if (curves) {
+      ctx.moveTo((x[n - 1] + x[0]) * 0.5, (y[n - 1] + y[0]) * 0.5);
+      for (let i = 0; i < n; i++) { const j = i + 1 === n ? 0 : i + 1; ctx.quadraticCurveTo(x[i], y[i], (x[i] + x[j]) * 0.5, (y[i] + y[j]) * 0.5); }
+    } else {
+      ctx.moveTo(x[0], y[0]);
+      for (let i = 1; i < n; i++) ctx.lineTo(x[i], y[i]);
+    }
+    ctx.closePath();
+  }
+  flush();
+}
+
+/* ---------- stirring fluid (coarse grid, stable-fluids) ---------- */
+let cs = 8, icx = 1 / 8, nx = 0, ny = 0, U, V, U0, V0, P, DIV;
+let fluidActive = false, maxSpeed = 0, forced = false, ax0 = 0, ay0 = 0, ax1 = 0, ay1 = 0, vu = 0, vv = 0;
+const GLIDE = 0.13;            // seconds the size keeps gliding after a stroke
+let stylusR = 26;              // how wide a wake the stylus drags
+function initFluid() {
+  cs = Math.max(6, Math.sqrt(W * H / 26000)); icx = 1 / cs;
+  nx = Math.ceil(W / cs) + 2; ny = Math.ceil(H / cs) + 2;
+  const n = nx * ny;
+  U = new Float32Array(n); V = new Float32Array(n); U0 = new Float32Array(n); V0 = new Float32Array(n);
+  P = new Float32Array(n); DIV = new Float32Array(n); fluidActive = false;
+  RX = new Float32Array(n); RY = new Float32Array(n); R0X = new Float32Array(n); R0Y = new Float32Array(n); MK = new Float32Array(n); MK0 = new Float32Array(n); RT = new Float32Array(3 * n); restDirty = true;
+}
+// Where every bit of surface came from: RX,RY hold (rest position - present position) on the fluid grid.
+// The shader looks pigment grain up at the rest position, so grain and speckle are drawn out into streaks with the paint.
+let RX, RY, R0X, R0Y, MK, MK0, RT, restDirty = true, restLive = true;   // MK: 1 where the surface is ground paint (it carries the fine sprinkle), 0 on later drops and bare water
+function advectRest(dt) {
+  R0X.set(RX); R0Y.set(RY); MK0.set(MK);
+  const s = dt * icx, n1 = nx - 2, m1 = ny - 2, hx = nx - 1.001, hy = ny - 1.001;
+  for (let j = 1; j <= m1; j++) for (let i = 1, k = 1 + j * nx; i <= n1; i++, k++) {
+    let u = U[k], v = V[k];
+    if (u * u + v * v < 0.01) continue;
+    let fx = clamp(i - 0.5 * s * u, 0, hx), fy = clamp(j - 0.5 * s * v, 0, hy), a = fx | 0, b = fy | 0, tx = fx - a, ty = fy - b, m = a + b * nx;
+    u = (U[m] * (1 - tx) + U[m + 1] * tx) * (1 - ty) + (U[m + nx] * (1 - tx) + U[m + nx + 1] * tx) * ty;
+    v = (V[m] * (1 - tx) + V[m + 1] * tx) * (1 - ty) + (V[m + nx] * (1 - tx) + V[m + nx + 1] * tx) * ty;
+    fx = clamp(i - s * u, 0, hx); fy = clamp(j - s * v, 0, hy); a = fx | 0; b = fy | 0; tx = fx - a; ty = fy - b; m = a + b * nx;
+    RX[k] = (R0X[m] * (1 - tx) + R0X[m + 1] * tx) * (1 - ty) + (R0X[m + nx] * (1 - tx) + R0X[m + nx + 1] * tx) * ty - u * dt;
+    RY[k] = (R0Y[m] * (1 - tx) + R0Y[m + 1] * tx) * (1 - ty) + (R0Y[m + nx] * (1 - tx) + R0Y[m + nx + 1] * tx) * ty - v * dt;
+    MK[k] = (MK0[m] * (1 - tx) + MK0[m + 1] * tx) * (1 - ty) + (MK0[m + nx] * (1 - tx) + MK0[m + nx + 1] * tx) * ty;
+  }
+  restDirty = true;
+}
+function restDrop(cx, cy, da, cut, grown) {                  // a spreading drop pushes the surface outwards; the map follows
+  const i0 = Math.max(1, Math.floor((cx - cut) * icx + 0.5)), i1 = Math.min(nx - 2, Math.ceil((cx + cut) * icx + 0.5));
+  const j0 = Math.max(1, Math.floor((cy - cut) * icx + 0.5)), j1 = Math.min(ny - 2, Math.ceil((cy + cut) * icx + 0.5));
+  if (i1 < i0 || j1 < j0) return;
+  R0X.set(RX); R0Y.set(RY); MK0.set(MK);
+  const cut2 = cut * cut, in2 = cut2 * 0.36, iw = 1 / (cut2 - in2), hx = nx - 1.001, hy = ny - 1.001;
+  for (let j = j0; j <= j1; j++) for (let i = i0, k = i0 + j * nx; i <= i1; i++, k++) {
+    const dx = (i - 0.5) * cs - cx, dy = (j - 0.5) * cs - cy, d2 = dx * dx + dy * dy;
+    if (d2 >= cut2) continue;
+    let f = Math.sqrt(Math.max(0, 1 - da / (d2 + 1e-6))) - 1;
+    if (d2 > in2) { const t = (cut2 - d2) * iw; f *= t * t * (3 - 2 * t); }
+    const sx = dx * f, sy = dy * f, fx = clamp(i + sx * icx, 0, hx), fy = clamp(j + sy * icx, 0, hy), a = fx | 0, b = fy | 0, tx = fx - a, ty = fy - b, m = a + b * nx;
+    if (d2 < da) { RX[k] = 37 + 2.6 * Math.sqrt(grown) + (cx * 0.37) % 50; RY[k] = 11 + (cy * 0.23) % 50; MK[k] = 0; continue; }   // fresh paint: laid ring after ring, each a little different
+    RX[k] = (R0X[m] * (1 - tx) + R0X[m + 1] * tx) * (1 - ty) + (R0X[m + nx] * (1 - tx) + R0X[m + nx + 1] * tx) * ty + sx;
+    RY[k] = (R0Y[m] * (1 - tx) + R0Y[m + 1] * tx) * (1 - ty) + (R0Y[m + nx] * (1 - tx) + R0Y[m + nx + 1] * tx) * ty + sy;
+    MK[k] = d2 < da ? 0 : (MK0[m] * (1 - tx) + MK0[m + 1] * tx) * (1 - ty) + (MK0[m + nx] * (1 - tx) + MK0[m + nx + 1] * tx) * ty;
+  }
+  restDirty = true;
+}
+// drag the fluid along segment a→b towards velocity (vx,vy)
+function splat(ax, ay, bx, by, vx, vy, R, k = 1) {
+  R = Math.max(R, cs * 1.15);
+  const i0 = Math.max(1, Math.floor((Math.min(ax, bx) - 2.6 * R) * icx + 0.5)), i1 = Math.min(nx - 2, Math.ceil((Math.max(ax, bx) + 2.6 * R) * icx + 0.5));
+  const j0 = Math.max(1, Math.floor((Math.min(ay, by) - 2.6 * R) * icx + 0.5)), j1 = Math.min(ny - 2, Math.ceil((Math.max(ay, by) + 2.6 * R) * icx + 0.5));
+  const sxx = bx - ax, syy = by - ay, sl = sxx * sxx + syy * syy, iR = 1 / (R * R);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const px = (i - 0.5) * cs - ax, py = (j - 0.5) * cs - ay;
+    const t = sl > 0 ? clamp((px * sxx + py * syy) / sl, 0, 1) : 0;
+    const dx = px - sxx * t, dy = py - syy * t, w = k * Math.exp(-(dx * dx + dy * dy) * iR), q = i + j * nx;
+    U[q] += (vx - U[q]) * w; V[q] += (vy - V[q]) * w;
+  }
+  fluidActive = forced = true;
+}
+function project() {
+  const n1 = nx - 2, m1 = ny - 2;
+  for (let j = 1; j <= m1; j++) for (let i = 1, k = 1 + j * nx; i <= n1; i++, k++)
+    DIV[k] = -0.5 * (U[k + 1] - U[k - 1] + V[k + nx] - V[k - nx]);
+  for (let it = 0; it < 12; it++) {
+    for (let j = 1; j <= m1; j++) for (let i = 1, k = 1 + j * nx; i <= n1; i++, k++)
+      P[k] += 1.75 * ((DIV[k] + P[k - 1] + P[k + 1] + P[k - nx] + P[k + nx]) * 0.25 - P[k]);
+    for (let i = 1; i <= n1; i++) { P[i] = P[i + nx]; P[i + (ny - 1) * nx] = P[i + m1 * nx]; }
+    for (let j = 1; j <= m1; j++) { P[j * nx] = P[1 + j * nx]; P[nx - 1 + j * nx] = P[n1 + j * nx]; }
+  }
+  let mx = 0, a = nx, b = ny, c = 0, d = 0;
+  for (let j = 1; j <= m1; j++) for (let i = 1, k = 1 + j * nx; i <= n1; i++, k++) {
+    const u = U[k] -= 0.5 * (P[k + 1] - P[k - 1]), v = V[k] -= 0.5 * (P[k + nx] - P[k - nx]), s = u * u + v * v;
+    if (s > mx) mx = s;
+    if (s > 0.6) { if (i < a) a = i; if (i > c) c = i; if (j < b) b = j; if (j > d) d = j; }
+  }
+  maxSpeed = Math.sqrt(mx);
+  ax0 = (a - 2.5) * cs; ay0 = (b - 2.5) * cs; ax1 = (c + 1.5) * cs; ay1 = (d + 1.5) * cs;
+}
+function vel(x, y) {
+  let fx = x * icx + 0.5, fy = y * icx + 0.5;
+  if (fx < 0) fx = 0; else if (fx > nx - 1.001) fx = nx - 1.001;
+  if (fy < 0) fy = 0; else if (fy > ny - 1.001) fy = ny - 1.001;
+  const i = fx | 0, j = fy | 0, tx = fx - i, ty = fy - j, k = i + j * nx;
+  const a = (1 - tx) * (1 - ty), b = tx * (1 - ty), c = (1 - tx) * ty, d = tx * ty;
+  vu = U[k] * a + U[k + 1] * b + U[k + nx] * c + U[k + nx + 1] * d;
+  vv = V[k] * a + V[k + 1] * b + V[k + nx] * c + V[k + nx + 1] * d;
+}
+function carry(dt) {
+  const sub = clamp(Math.ceil(maxSpeed * dt / (cs * 0.75)), 1, 5), h = dt / sub;
+  for (let q = 0; q < polys.length; q++) {
+    const p = polys[q];
+    if (p.maxx < ax0 || p.minx > ax1 || p.maxy < ay0 || p.miny > ay1) continue;
+    const x = p.x, y = p.y, n = p.n;
+    for (let i = 0; i < n; i++) {
+      let px = x[i], py = y[i];
+      if (px < ax0 || px > ax1 || py < ay0 || py > ay1) continue;
+      for (let s = 0; s < sub; s++) { vel(px, py); vel(px + vu * h * 0.5, py + vv * h * 0.5); px += vu * h; py += vv * h; }
+      x[i] = px; y[i] = py;
+    }
+    p.dirty = true;
+  }
+  for (const g of growing) { vel(g.x, g.y); g.x += vu * dt; g.y += vv * dt; }
+}
+function advectVelocity(dt) {
+  U0.set(U); V0.set(V);
+  const f = Math.exp(-dt / GLIDE), s = dt * icx, n1 = nx - 2, m1 = ny - 2;
+  for (let j = 1; j <= m1; j++) for (let i = 1, k = 1 + j * nx; i <= n1; i++, k++) {
+    let fx = i - s * U0[k], fy = j - s * V0[k];
+    fx = clamp(fx, 0.5, nx - 1.5); fy = clamp(fy, 0.5, ny - 1.5);
+    const a = fx | 0, b = fy | 0, tx = fx - a, ty = fy - b, m = a + b * nx;
+    const w0 = (1 - tx) * (1 - ty), w1 = tx * (1 - ty), w2 = (1 - tx) * ty, w3 = tx * ty;
+    U[k] = (U0[m] * w0 + U0[m + 1] * w1 + U0[m + nx] * w2 + U0[m + nx + 1] * w3) * f;
+    V[k] = (V0[m] * w0 + V0[m + 1] * w1 + V0[m + nx] * w2 + V0[m + nx + 1] * w3) * f;
+  }
+}
+
+/* ---------- water ripples (height-field wave equation) ---------- */
+let gw = 0, gh = 0, wcx = 4, wcy = 4, H0, H1, waveAcc = 0;
+function initWave() {
+  const wc = Math.max(4, Math.sqrt(W * H / 95000));
+  gw = Math.round(W / wc) + 2; gh = Math.round(H / wc) + 2;
+  wcx = W / (gw - 2); wcy = H / (gh - 2);
+  H0 = new Float32Array(gw * gh); H1 = new Float32Array(gw * gh);
+}
+function bump(x, y, r, amp, both) {
+  if (!H0) return;
+  const ci = x / wcx + 0.5, cj = y / wcy + 0.5, rc = Math.max(r / wcx, 1.3), R = Math.ceil(rc * 2.6), ir = 1 / (rc * rc);
+  for (let j = Math.max(1, Math.floor(cj - R)); j <= Math.min(gh - 2, Math.ceil(cj + R)); j++)
+    for (let i = Math.max(1, Math.floor(ci - R)); i <= Math.min(gw - 2, Math.ceil(ci + R)); i++) {
+      const v = amp * Math.exp(-((i - ci) * (i - ci) + (j - cj) * (j - cj)) * ir), k = i + j * gw;
+      H0[k] += v; if (both) H1[k] += v;
+    }
+}
+function waveStep() {
+  const c2 = 0.3, damp = 0.9935, a = H0, b = H1, n1 = gw - 2, m1 = gh - 2;
+  for (let j = 1; j <= m1; j++) for (let i = 1, k = 1 + j * gw; i <= n1; i++, k++)
+    b[k] = (2 * a[k] - b[k] + c2 * (a[k - 1] + a[k + 1] + a[k - gw] + a[k + gw] - 4 * a[k])) * damp;
+  for (let i = 1; i <= n1; i++) { b[i] = b[i + gw]; b[i + (gh - 1) * gw] = b[i + m1 * gw]; }
+  for (let j = 0; j < gh; j++) { b[j * gw] = b[1 + j * gw]; b[gw - 1 + j * gw] = b[n1 + j * gw]; }
+  H0 = b; H1 = a;
+}
+
+/* ---------- WebGL: refract + light the paint through the water ---------- */
+let prog, uni = {}, texPaint, texWave;
+const FRAG = `#version 300 es
+precision highp float;
+uniform sampler2D uPaint, uWave, uRest;
+uniform vec3 uFl;
+uniform vec3 uSpk[5];
+uniform vec2 uRes, uCss, uTexel;
+uniform vec4 uMap;
+uniform float uTime, uLive, uLod;
+out vec4 o;
+float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+// distance (in cells) to the edge of the nearest sprinkled dot; id tells the dots apart
+float spk(vec2 rc, float sd, float dens, float rmax, out float id){
+  vec2 ic = floor(rc), fc = fract(rc); float best = 9.; id = 0.;
+  for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++){
+    vec2 g = vec2(float(i),float(j)), c = ic+g+sd; float h = hash(c);
+    if (h > dens) continue;
+    float d = length(g + vec2(hash(c+17.3), hash(c+41.7)) - fc) - rmax*(.22+.78*pow(hash(c+7.9),2.2));
+    if (d < best) { best = d; id = h/dens; }
+  }
+  return best;
+}
+float fbm(vec2 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2.03+17.1; a*=.5; } return s; }
+void main(){
+  vec2 uv = vec2(gl_FragCoord.x, uRes.y-gl_FragCoord.y)/uRes;
+  vec2 px = uv*uCss;
+  vec2 w = uv*uMap.xy+uMap.zw;
+  float hc = texture(uWave,w).r;
+  float hl = texture(uWave,w-vec2(uTexel.x,0.)).r, hr = texture(uWave,w+vec2(uTexel.x,0.)).r;
+  float hu = texture(uWave,w-vec2(0.,uTexel.y)).r, hd = texture(uWave,w+vec2(0.,uTexel.y)).r;
+  vec2 g = vec2(hr-hl, hd-hu)*.55;
+  float lap = hl+hr+hu+hd-4.*hc;
+  float t = uTime;                                   // slow ambient swell so the water is never dead still
+  g += .016*vec2(1.,.6)*cos(dot(px,vec2(.0110,.0070))+t*.70);
+  g += .014*vec2(-.5,1.)*cos(dot(px,vec2(-.0060,.0130))-t*.55+1.7);
+  g += .009*vec2(.8,-.7)*cos(dot(px,vec2(.0230,-.0190))+t*1.10+4.);
+  g += .006*vec2(.3,.9)*cos(dot(px,vec2(.0410,.0330))-t*1.60+2.);
+  g *= uLive;
+  vec3 n = normalize(vec3(-g,1.));
+  vec2 puv = uv + n.xy*26./uCss;
+  puv = mix((puv-.5)*.91+.5, puv, uLive);            // the paper is a little smaller than the tray
+  // paint soaked into paper never has a ruler-sharp edge: it creeps along the fibres a little, more in some places than others
+  float feather = smoothstep(.50,.72,fbm(px*.011+23.));
+  puv += feather*((vec2(vnoise(px*.5+3.), vnoise(px*.5+41.))-.5)*.6 + (vec2(vnoise(px*.19+7.), vnoise(px*.19+19.))-.5)*1.6)/uCss;
+  float soft = feather*smoothstep(.42,.78,fbm(px*.018+13.))*.7;
+  vec4 p = textureLod(uPaint, puv, uLod + 1.25*soft);
+  vec4 pb = textureLod(uPaint, puv, 3.2), pc = textureLod(uPaint, puv, 5.2), pf = textureLod(uPaint, puv, 1.8);
+  float busy = smoothstep(.08,.25,length(p-pf))*(1.-smoothstep(.03,.12,length(pf-pb)));   // bundles of hair-thin bands run together a little
+  p = mix(p, textureLod(uPaint, puv, uLod+1.3), busy*.35);
+  float seam = smoothstep(.05,.30,length(p-pf));      // a hair of bare size shows between neighbouring stones
+  float rim = smoothstep(.03,.55,length(p-pb));       // pigment gathers at the edge of each drop
+  float core = 1.-smoothstep(.0,.35,length(p-pc));    // and thins out in the middle
+  vec3 water = vec3(.900,.858,.752)*(.965+.07*fbm(px*.0045+3.));
+  vec3 pig = p.rgb/max(p.a,.001);
+  vec2 rp = puv*uCss; vec3 rm = texture(uRest, (rp*uFl.z+1.)*uFl.xy).rgb;
+  vec2 rest = rp + rm.rg;                             // where this paint lay before it was stirred
+  {                                                   // the ground carries a fine sprinkle of small stones; stirring draws them into hair-thin veins
+    vec2 ja = dFdx(rest), jb = dFdy(rest);              // how far the surface here has been drawn out: round, undrawn dots stay faint
+    float E = dot(ja,ja)+dot(jb,jb), D = abs(ja.x*jb.y-ja.y*jb.x), q = sqrt(max(E*E-4.*D*D,0.));
+    float drawn = smoothstep(1.5, 4.2, sqrt((E+q)/max(E-q,1e-6)));
+    float gm = smoothstep(.55,.9,rm.b)*step(.5,p.a)*mix(.22,1.,drawn), id;
+    vec2 rc = rest/10.5; float fw = max(length(dFdx(rc)), length(dFdy(rc)));
+    float d = spk(rc, 3., .34, .40, id);
+    float m = (1.-smoothstep(-fw, fw, d))*(1.-smoothstep(.3,.85,fw));
+    pig = mix(pig, uSpk[int(fract(id*37.)*4.999)]*(.86+.12*fract(id*91.)), m*gm*.9);
+    rc = rest/4.6+31.; fw = max(length(dFdx(rc)), length(dFdy(rc)));
+    d = spk(rc, 9., .16, .30, id);
+    m = (1.-smoothstep(-fw, fw, d))*(1.-smoothstep(.3,.85,fw));
+    pig = mix(pig, uSpk[int(fract(id*53.)*4.999)]*(.86+.12*fract(id*71.)), m*gm*.8);
+  }
+  vec2 po = pig.rg*37.+pig.b*11.;                     // each pigment granulates in its own way
+  float gf = .30+.5*pig.b;
+  float gr = .5*(.62*vnoise(rest*gf+po) + .38*vnoise(rest*gf*2.1+po.yx)) + .5*(.62*vnoise(px*gf*1.6+po) + .38*vnoise(px*gf*3.3+po.yx));
+  float gr2 = fbm(rest*1.4+po.yx), irr = fbm(px*.045+5.);
+  float wash = .34*fbm(rest*.017+31.) + .44*fbm(px*.017+31.) + .22*fbm(px*.006+7.);
+  float lam = vnoise(rest*.075+po*.21) - .5;                                    // each stone is laid unevenly: tone bands once it is drawn out
+  float eyes = smoothstep(.66,.80, .6*vnoise(rest*.14+po.yx*.3+17.) + .4*vnoise(rest*.33+po*.3+3.));    // pale eyes where gall opened the paint
+  float fleck = smoothstep(.70,.82, .55*vnoise(rest*.21+po*.4+71.) + .45*vnoise(rest*.47+po.yx*.4+29.)); // and denser flecks
+  // pigment is a film of uneven thickness: it pools at the rim of a drop, thins in the middle, and granulates
+  float grit = clamp(.8 + 1.2*(pig.r-pig.b), .35, 1.35) * (.25+.75*core);          // earthy ochres granulate, indigo lies smooth
+  float dark = 1.-dot(pig,vec3(.3,.59,.11));
+  float dens = 1. + (wash-.5)*(.55+.5*dark) + ((gr-.5)*.30 + (gr2-.5)*.12)*grit - core*(.06+.30*wash) + (wash-.5)*.3*dark + lam*(.2+.1*(1.-rm.b)) - eyes*.10 + fleck*.08 + rim*.2 + (1.-rm.b)*((vnoise(px*.055+po)-.5)*.16 + (vnoise(px*.021+po.yx)-.5)*.2 + (gr-.5)*.55 + (gr2-.5)*.25 - rim*.12);
+  dens = clamp(dens, .45, 2.2);
+  vec3 pg = pow(max(pig,vec3(.001)), vec3(dens)) * (1.-(dens-1.)*.10) * p.a;
+  vec3 col = pg + water*(1.-p.a);
+  col *= 1.+(hash(floor(px*1.7))-.5)*.035;
+  vec3 L = normalize(vec3(-.42,-.52,.74));
+  col *= 1.+(dot(n,L)/L.z-1.)*.75;
+  vec3 Hs = normalize(vec3(-.16,-.22,1.));
+  float s = max(pow(max(dot(n,Hs),0.),140.)-.02,0.);
+  col += vec3(1.,.97,.9)*s*.55*uLive;
+  col += lap*.10*uLive;
+  vec2 q = (uv-.5)*vec2(1.08,1.16);
+  col *= 1.-.22*uLive*pow(length(q)*1.3,3.2);
+  if (uLive < .5) {                                   // the lifted print: paint stops short of the paper's edge, unevenly
+    float e = min(min(px.x, uCss.x-px.x), min(px.y, uCss.y-px.y)), j = 5.*fbm(px*.006+11.)+2.5*fbm(px*.05+4.)+1.2*fbm(px*.5);
+    col = mix(vec3(dot(col,vec3(.3,.59,.11))), col, 1.14)*.985;      // paper drinks the paint in: a touch deeper than it looked on the water
+    vec3 paper = vec3(.955,.935,.875)*(.97+.05*fbm(px*.5+1.));
+    col = mix(col, paper, .35*(1.-smoothstep(14.+j, 30.+j, e))*fbm(px*.03+9.));   // pigment thins a little towards the edge of the sheet
+    col = mix(paper, col, smoothstep(12.+j, 14.2+j, e));
+  }
+  o = vec4(col,1.);
+}`;
+function initGL() {
+  if (!gl) return;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  for (const n of ['uPaint', 'uWave', 'uRes', 'uCss', 'uTexel', 'uMap', 'uTime', 'uLive', 'uLod', 'uRest', 'uFl', 'uSpk']) uni[n] = gl.getUniformLocation(prog, n);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'a');
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, unit ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return t; };
+  texPaint = tex(0); texWave = tex(1); tex(2);
+  gl.uniform1i(uni.uPaint, 0); gl.uniform1i(uni.uWave, 1); gl.uniform1i(uni.uRest, 2); restDirty = true;
+}
+function uploadPaint() {
+  if (!gl) return;
+  gl.activeTexture(gl.TEXTURE0);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paint);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+}
+function render(time, live) {
+  if (!gl) { v2d.fillStyle = '#e6dbc0'; v2d.fillRect(0, 0, view.width, view.height); v2d.drawImage(paint, 0, 0, view.width, view.height); return; }
+  gl.activeTexture(gl.TEXTURE1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, gw, gh, 0, gl.RED, gl.FLOAT, H0);
+  if (restDirty) { for (let k = 0, n = nx * ny; k < n; k++) { RT[3 * k] = RX[k]; RT[3 * k + 1] = RY[k]; RT[3 * k + 2] = MK[k]; }
+    gl.activeTexture(gl.TEXTURE2); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB16F, nx, ny, 0, gl.RGB, gl.FLOAT, RT); restDirty = false; }
+  { const pl = PALETTES[palIdx], sp = pl.speck || [0, 1, 2, 3, 4], a = new Float32Array(15);
+    for (let i = 0; i < 5; i++) { const h = pl.c[sp[i % sp.length]]; for (let k = 0; k < 3; k++) a[i * 3 + k] = parseInt(h.slice(1 + 2 * k, 3 + 2 * k), 16) / 255; }
+    gl.uniform3fv(uni.uSpk, a); }
+  gl.uniform3f(uni.uFl, 1 / nx, 1 / ny, icx);
+  gl.viewport(0, 0, view.width, view.height);
+  gl.uniform2f(uni.uRes, view.width, view.height); gl.uniform2f(uni.uCss, W, H);
+  gl.uniform2f(uni.uTexel, 1 / gw, 1 / gh);
+  gl.uniform4f(uni.uMap, (gw - 2) / gw, (gh - 2) / gh, 1 / gw, 1 / gh);
+  gl.uniform1f(uni.uTime, time); gl.uniform1f(uni.uLive, live); gl.uniform1f(uni.uLod, Math.max(0, Math.log2(paint.width / view.width)));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/* ---------- pointer tools ---------- */
+const pointers = new Map();
+let touched = false;
+function pos(e) { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function press(id, x, y) {
+  const p = { x, y, lx: x, ly: y, vx: 0, vy: 0, dx: 0, dy: 0, acc: 0, color: null, g: null, path: [] };
+  if (tool === 'sprinkle') { p.color = nextColor(); p.acc = 5; }
+  else if (tool === 'drop') { p.color = nextColor(); p.g = makeDrop(x, y, 24, p.color); p.g.held = true; }
+  else if (tool === 'line') { p.color = nextColor(); p.trail = [[x, y]]; p.tp = null; }
+  else bump(x, y, 9, -0.5, true);
+  pointers.set(id, p);
+  return p;
+}
+// a line of paint from a loaded stylus: thin at both ends, fuller in the middle. While it is being drawn it only lies on the surface; once lifted it makes room for itself.
+function layLine(p, done) {
+  if (p.tp) { const i = polys.indexOf(p.tp); if (i >= 0) polys.splice(i, 1); p.tp = null; }
+  const t = p.trail; let len = 0; for (let i = 1; i < t.length; i++) len += Math.hypot(t[i][0] - t[i - 1][0], t[i][1] - t[i - 1][1]);
+  if (len < 6) return;
+  const rm = clamp(len / 34, 1.6, 7);
+  p.tp = makeTrail(t, u => 0.6 + rm * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.94 + 0.06)), 0.8) * (1 - 0.3 * u), p.color, 0.9, done);
+  paintDirty = true;
+}
+function release(id) { const p = pointers.get(id); if (p && p.g) p.g.held = false; if (p && p.trail) layLine(p, true); pointers.delete(id); }
+view.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  if (replay) stopReplay('Over to you');
+  view.setPointerCapture(e.pointerId);
+  press(e.pointerId, ...pos(e));
+  if (!touched) { touched = true; hint.classList.remove('on'); }
+});
+view.addEventListener('pointermove', e => {
+  const p = pointers.get(e.pointerId); if (!p) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  for (const c of evs.length ? evs : [e]) { [p.x, p.y] = pos(c); if (p.path.length < 400) p.path.push(p.x, p.y); }
+});
+const lift = e => release(e.pointerId);
+view.addEventListener('pointerup', lift); view.addEventListener('pointercancel', lift);
+view.addEventListener('contextmenu', e => e.preventDefault());
+
+function useTools(dt) {
+  for (const p of pointers.values()) {
+    const mx = p.x - p.lx, my = p.y - p.ly, dist = Math.hypot(mx, my);
+    p.vx += (mx / dt - p.vx) * 0.55; p.vy += (my / dt - p.vy) * 0.55;
+    let sp = Math.hypot(p.vx, p.vy);
+    if (sp > 1700) { p.vx *= 1700 / sp; p.vy *= 1700 / sp; sp = 1700; }
+    if (tool === 'sprinkle') {
+      p.acc += dt * (26 + dist / dt * 0.05);
+      while (p.acc >= 1) {
+        p.acc -= 1;
+        makeDrop(p.x + gauss() * 44, p.y + gauss() * 44, 3 + 17 * Math.pow(rand(), 2.4), p.color);
+      }
+    } else if (p.trail) {
+      const t = p.trail; let grew = false;
+      for (let i = 0; i < p.path.length; i += 2) { const l = t[t.length - 1]; if (Math.hypot(p.path[i] - l[0], p.path[i + 1] - l[1]) > 5 && t.length < 600) { t.push([p.path[i], p.path[i + 1]]); grew = true; } }
+      if (grew) layLine(p, false);
+    } else if (tool === 'drop') {
+      const g = p.g;
+      if (Math.hypot(p.x - g.x, p.y - g.y) > 34 + Math.sqrt(g.total) * 0.5) {
+        g.held = false; p.g = makeDrop(p.x, p.y, 20, p.color); p.g.held = true;
+      } else if (g.total < 200 * 200) { const a = 2800 * dt; g.pending += a; g.total += a; }
+    } else {
+      const wide = tool === 'wide', comb = wide || tool === 'comb';
+      if (sp > 2) { const k = 0.25; p.dx += (p.vx / sp - p.dx) * k; p.dy += (p.vy / sp - p.dy) * k; }
+      const dl = Math.hypot(p.dx, p.dy) || 1; let nxp = -p.dy / dl, nyp = p.dx / dl;
+      if (wide) { if (p.bar === undefined) p.bar = Math.abs(p.dy) >= Math.abs(p.dx); nxp = p.bar ? 1 : 0; nyp = p.bar ? 0 : 1; }   // a tray-wide comb is held square to the tray
+      const tines = wide ? Math.ceil((Math.max(W, H) / 2 + 90) / 34) : comb ? 4 : 0, gap = 34, R = comb ? 8 : stylusR, gain = comb ? 0.85 : 0.9;
+      if (!p.path.length) p.path.push(p.x, p.y);
+      for (let t = -tines; t <= tines; t++) {
+        const ox = nxp * t * gap, oy = nyp * t * gap;
+        for (let i = 0, qx = p.lx, qy = p.ly; i < p.path.length; i += 2) {      // follow the real path, not just its chord
+          const rx = p.path[i], ry = p.path[i + 1], sl = Math.hypot(rx - qx, ry - qy);
+          const f = sl > 0.01 && sp > 1 ? sp * gain / sl : 0;
+          const tvx = f ? (rx - qx) * f : p.vx * gain, tvy = f ? (ry - qy) * f : p.vy * gain;
+          if (!comb) splat(qx, qy, rx, ry, tvx * 0.45, tvy * 0.45, R * 3.2, 0.16);     // the broad, gentle wake that ties a stroke into its surroundings
+          splat(qx + ox, qy + oy, rx + ox, ry + oy, tvx, tvy, R);
+          qx = rx; qy = ry;
+        }
+        if (sp > 30) bump(p.x + ox, p.y + oy, 7, Math.min(sp, 1200) / 1200 * 0.16, false);
+      }
+    }
+    p.lx = p.x; p.ly = p.y; p.path.length = 0;
+  }
+}
+function inPaint(x, y) {
+  for (let q = polys.length - 1; q >= 0; q--) {
+    const p = polys[q];
+    if (x < p.minx || x > p.maxx || y < p.miny || y > p.maxy) continue;
+    const px = p.x, py = p.y; let c = false;
+    for (let i = 0, j = p.n - 1; i < p.n; j = i++)
+      if ((py[i] > y) !== (py[j] > y) && x < (px[j] - px[i]) * (y - py[i]) / (py[j] - py[i]) + px[i]) c = !c;
+    if (c) return true;
+  }
+  return false;
+}
+
+/* ---------- opening: lay a battal (stone) ground so the first stroke already has colour to move ---------- */
+let script = [], clock = 0, grain = () => 1; const nestAt = new Map();
+function layGround() {
+  const pal = PALETTES[palIdx], c = pal.c, sumShare = pal.ground.reduce((a, g) => a + g[1], 0);
+  const target = 2.5 * W * H / Math.PI;            // lay about twice the tray, so early colours are pressed into veins
+  script = []; restLive = false; RX.fill(0); RY.fill(0); MK.fill(1); restDirty = true;
+  {                                                   // the first colour spreads over the whole tray; everything after presses it into veins
+    const m = BLEED + 6, x0 = -m, y0 = -m, x1 = W + m, y1 = H + m, n = Math.ceil((W + H) / 2), col = shade(c[pal.ground[0][0]], 0.4);
+    const p = { x: new Float32Array(4 * n), y: new Float32Array(4 * n), n: 4 * n, color: col, hsl: col.match(/[\d.]+/g).map(Number), base: 1, thick: -1, a0: 1e12, lw: 0, dirty: true, grow: 0, minx: x0, miny: y0, maxx: x1, maxy: y1 };
+    for (let i = 0; i < n; i++) { const t = i / n;
+      p.x[i] = x0 + (x1 - x0) * t; p.y[i] = y0; p.x[n + i] = x1; p.y[n + i] = y0 + (y1 - y0) * t;
+      p.x[2 * n + i] = x1 - (x1 - x0) * t; p.y[2 * n + i] = y1; p.x[3 * n + i] = x0; p.y[3 * n + i] = y1 - (y1 - y0) * t; }
+    polys.push(p); paintArea = (W + 2 * BLEED) * (H + 2 * BLEED);
+  }
+  const ph = [rnd(0, 6.3), rnd(0, 6.3), rnd(0.6, 1.4), rnd(0.6, 1.4)];
+  grain = (x, y) => 0.62 + 0.8 * (0.5 + 0.5 * Math.sin(x / W * 4.4 * ph[2] + ph[0]) * Math.cos(y / H * 3.6 * ph[3] + ph[1]));   // some regions get big stones, others fine ones
+  pal.ground.forEach(([k, share, big = 1], s) => {
+    const shades = [-13, -6, 0, 6, 13].map(dl => { const [h, sa, l] = hexHsl(c[k]); return ['hsl(' + (h + rnd(-3, 3)).toFixed(1) + ',' + clamp(sa + rnd(-6, 6), 0, 100).toFixed(1) + '%,' + clamp(l + dl * (l > 75 ? 0.4 : l < 32 ? 0.45 : 0.7) + rnd(-2, 2), 5, 90).toFixed(1) + '%)', rnd(0.9, 1)]; }), need = target * share / sumShare, t0 = clock + 0.3 + Math.max(0, s - 1) * 0.55;
+    for (let a = 0, i = 0; a < need; i++) {           // early colours are squeezed into veins by the ones that follow
+      const r = Math.min(66, 4 + (38 + 7 * s) * big * Math.pow(rand(), 3.1)); a += r * r;
+      const t = t0 + rand() * 1.1, id = rand();
+      if (false) {
+        script.push({ t, r: r * 0.8, color: shades[i % 5][0], alpha: shades[i % 5][1], vary: true, id });
+        script.push({ t: t + 0.05, r: r * 0.6, color: shades[(i + (rand() < 0.5 ? 1 : 4)) % 5][0], alpha: 1, vary: true, id, inner: true });
+      } else script.push({ t, r, color: shades[i % 5][0], alpha: shades[i % 5][1], vary: true, id });
+    }
+  });
+  script.sort((a, b) => a.t - b.t);
+}
+
+/* ---------- replays: paintings the app can perform by itself ----------
+   Coordinates live on a virtual 1000 x 620 sheet that is fitted into the tray.
+   Steps: {t:'stylus'|'comb'|'sprinkle', pts, speed?, color?}  {t:'drop', at, r, color}  {t:'trail', pts, r: u => halfWidth, color}  {t:'wait', s} */
+const wobble = (pts, a = 7, ph = 0) => pts.map(([x, y], i) => [x + Math.sin(i * 1.9 + ph) * a * 0.6 + Math.sin(i * 0.37 + ph * 2) * a, y + Math.cos(i * 1.3 + ph) * a * 0.6 + Math.cos(i * 0.29 + ph) * a]);
+const chaikin = pts => pts.length < 3 ? pts : [pts[0], ...pts.slice(0, -1).flatMap((a, i) => { const b = pts[i + 1]; return [[a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]]; }), pts[pts.length - 1]];
+const line = (x0, y0, x1, y1, n = 12) => Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]);
+const curve = (f, a, b, n) => Array.from({ length: n + 1 }, (_, i) => f(a + (b - a) * i / n));
+const dots = (f, n, r, color) => Array.from({ length: n }, (_, i) => { const u = i / (n - 1); return { t: 'drop', at: f(u), r: typeof r === 'function' ? r(u) : r, color, quick: true }; });
+const blade = (f, r, color = 0) => [{ t: 'trail', color, a: 0.82, pts: curve(f, 0, 1, 24), r: u => 1 + r * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.92 + 0.08)), 0.8) * (1 - 0.35 * u) },
+  { t: 'trail', color, a: 0.55, light: -9, pts: curve(u => f(0.04 + u * 0.8), 0, 1, 20), r: u => 0.4 + r * 0.5 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)), 0.8) * (1 - 0.5 * u) },
+  { t: 'trail', color, a: 0.7, light: 13, pts: curve(u => f(0.08 + u * 0.72), 0, 1, 20), r: u => 0.3 + r * 0.13 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)) }];
+// a leaf as the masters lay it: one long dark blade, thin enough for the ground to show through, with a pale rib or two
+const strands = (f, r, color = 0, ph = 0) => {
+  const prof = u => Math.pow(Math.sin(Math.PI * Math.pow(u, 1.2)), 1.15);
+  const off = (o, u0, u1) => curve(u => { const [x, y] = f(u), [xa, ya] = f(Math.max(0, u - 0.02)), [xb, yb] = f(Math.min(1, u + 0.02)), l = Math.hypot(xb - xa, yb - ya) || 1, k = o * r * prof(u); return [x - (yb - ya) / l * k, y + (xb - xa) / l * k]; }, u0, u1, 30);
+  const uneven = (u, q) => 1 + 0.06 * Math.sin(u * 17 + ph + q) + 0.04 * Math.sin(u * 41 + ph * 2.3 + q);
+  return [{ t: 'trail', color, a: 0.86, push: false, pts: off(0, 0, 1), r: u => 0.7 + r * prof(u) * uneven(u, 0) },
+    ...[[0.05, -7, 0.34, 0.3, 0.06, 0.9], [-0.3, 27, 0.07, 0.6, 0.1, 0.86], [0.24, 23, 0.055, 0.55, 0.16, 0.8]].map(([o, light, w, a, u0, u1], i) =>
+      ({ t: 'trail', color, a, light, push: false, pts: off(o, u0, u1), r: u => 0.3 + r * w * prof(u) * uneven(u, i * 1.7 + 1) }))];
+};
+const leaf = (a0, len, curl, r) => {           // rises from the foot of the plant and arches over: a0 = lean at the foot, curl = how far it bends by the tip (radians)
+  const N = 48, P = [[500, 562]];
+  for (let i = 1; i <= N; i++) { const th = a0 + curl * Math.pow((i - 0.5) / N, 1.6); P.push([P[i - 1][0] + len / N * Math.sin(th), P[i - 1][1] - len / N * Math.cos(th)]); }
+  return strands(u => { const t = Math.min(1, Math.max(0, u)) * N, i = Math.min(N - 1, t | 0), k = t - i; return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; }, r, 0, a0 * 9 + curl);
+};
+const flick = (cx, cy, r0, r1, degs, w, speed = 220) => degs.map(d => { const a = d * Math.PI / 180; return { t: 'stylus', w, speed, pts: line(cx + r0 * Math.cos(a), cy + r0 * Math.sin(a), cx + r1 * Math.cos(a), cy + r1 * Math.sin(a), 6) }; });
+const pass = (i => { const y0 = 12 + i * 46 + 5 * Math.sin(i * 2.4 + 1), tilt = 12 * Math.sin(i * 1.7), bow = 9 * Math.cos(i * 0.9 + 2); const pts = curve(u => [-130 + 1260 * u, y0 + tilt * (u - 0.5) + bow * Math.sin(u * 3.1416) + 5 * Math.sin(u * 9 + i)], 0, 1, 34); return { t: 'stylus', w: 13 + 2 * Math.sin(i * 3.3), speed: 480 + 70 * Math.sin(i * 1.3), pts: wobble(i % 2 ? pts.reverse() : pts, 3, i) }; });
+const REPLAYS = [
+  { name: 'Dalga', about: 'A wave, a spiral and a lazy zigzag through a stone ground', palette: 0, seed: 7, ground: true, steps: [
+    { t: 'stylus', pts: wobble(curve(x => [x, 168 + Math.sin(x / 76) * 52], 120, 900, 28), 8, 1) },
+    { t: 'stylus', pts: wobble(curve(a => [300 + Math.cos(a) * (40 + a * 11), 420 + Math.sin(a) * (40 + a * 11)], 0, 10.5, 40), 4, 2) },
+    { t: 'stylus', pts: wobble(curve(t => [745 + 165 * Math.cos(t), 345 + t * 27], 0, 8.6, 40), 6, 3) },
+  ] },
+  { name: 'Dört çizgi', about: 'Four careless strokes: two bends, a loop and a line', palette: 0, seed: 11, ground: true, steps: [
+    { t: 'stylus', pts: wobble([...line(160, 120, 400, 320), ...line(400, 320, 240, 520)], 6, 1) },
+    { t: 'stylus', pts: wobble([...line(840, 95, 640, 305), ...line(640, 305, 800, 495)], 6, 2) },
+    { t: 'stylus', pts: wobble(curve(a => [510 + Math.cos(a) * (48 + a * 14), 305 + Math.sin(a) * (40 + a * 11)], 0, 7, 28), 4, 3) },
+    { t: 'stylus', pts: wobble(line(120, 320, 900, 335, 30), 6, 4) },
+  ] },
+  { name: 'Lale', about: 'A tulip: three drops, drawn out with the stylus', palette: 1, seed: 3, ground: false, steps: [
+    { t: 'drop', at: [500, 585], r: 30, color: 0 },
+    { t: 'stylus', w: 24, pts: line(500, 585, 500, 400), speed: 240 },
+    { t: 'stylus', w: 24, pts: line(500, 445, 500, 262), speed: 240 },
+    { t: 'drop', at: [484, 552], r: 27, color: 0 },
+    { t: 'stylus', w: 24, pts: curve(u => [480 - 72 * u, 550 - 115 * u + 20 * u * u], 0, 1, 12), speed: 240 },
+    { t: 'drop', at: [516, 552], r: 27, color: 0 },
+    { t: 'stylus', w: 24, pts: curve(u => [520 + 72 * u, 550 - 115 * u + 20 * u * u], 0, 1, 12), speed: 240 },
+    { t: 'drop', at: [500, 225], r: 62, color: 1 },
+    { t: 'drop', at: [500, 240], r: 26, color: 2 },
+    { t: 'stylus', w: 24, pts: line(500, 178, 500, 128), speed: 220 },
+    { t: 'stylus', w: 24, pts: line(462, 190, 440, 140), speed: 220 },
+    { t: 'stylus', w: 24, pts: line(538, 190, 560, 140), speed: 220 },
+    { t: 'stylus', w: 24, pts: line(500, 285, 500, 388), speed: 220 },
+  ] },
+  { name: 'Taraklı', about: 'Gel-git, then the comb drawn once down the tray through the lines', palette: 0, seed: 21, ground: true, steps: [
+    ...Array.from({ length: 12 }, (_, i) => pass(i * 1.17)),
+    ...[0, 1, 2, 3].map(i => ({ t: 'comb', speed: 300, pts: line(120 + i * 253, -70, 124 + i * 253, 700, 16) })),
+  ] },
+  { name: 'Gel-git', about: 'The stylus drawn straight across the tray, back and forth, fourteen times', palette: 0, seed: 5, ground: true, steps: [
+    ...Array.from({ length: 14 }, (_, i) => pass(i)),
+  ] },
+  { name: 'Şal', about: 'Fourteen passes back and forth across the tray, then three slow waves down through them', palette: 0, seed: 9, ground: true, steps: [
+    ...Array.from({ length: 14 }, (_, i) => pass(i)),
+    ...[0, 1, 2].map(i => ({ t: 'stylus', w: 13, speed: 420, pts: wobble(curve(y => [190 + i * 310 + Math.sin(y / 95 + i) * 60, y], i % 2 ? 650 : -30, i % 2 ? -30 : 650, 30), 5, i + 9) })),
+  ] },
+  { name: 'Karanfil', about: 'A carnation on a pale combed ground: five passes of the stylus, the wide comb drawn once down the tray, eight red, pink and cream drops one inside another drawn in from the rim into fringed petals, a green calyx, stem, bud and long arching leaves', palette: 6, seed: 4, ground: true, steps: [
+    ...Array.from({ length: 5 }, (_, i) => pass(i * 2.8)),
+    { t: 'wide', speed: 260, pts: curve(u => [500 + 38 * Math.sin(u * 7.85), -70 + 770 * u], 0, 1, 30) },
+    ...[[41, 1], [33, 2], [36, 1], [28, 2], [33, 1], [25, 3], [30, 1], [16, 2]].map(([r, color]) => ({ t: 'drop', at: [500, 162], r, color })),
+    { t: 'stylus', w: 8, speed: 210, pts: line(407, 235, 470, 245, 6) },
+    { t: 'stylus', w: 8, speed: 229, pts: line(593, 236, 529, 246, 6) },
+    { t: 'stylus', w: 8, speed: 220, pts: line(389, 177, 474, 233, 6) },
+    { t: 'stylus', w: 8, speed: 196, pts: line(612, 179, 524, 235, 6) },
+    { t: 'stylus', w: 8, speed: 192, pts: line(397, 99, 482, 223, 6) },
+    { t: 'stylus', w: 8, speed: 214, pts: line(604, 99, 515, 228, 6) },
+    { t: 'stylus', w: 8, speed: 230, pts: line(453, 49, 492, 218, 6) },
+    { t: 'stylus', w: 8, speed: 216, pts: line(545, 48, 506, 224, 6) },
+    { t: 'stylus', w: 3.4, speed: 190, pts: line(408, 210, 444, 225, 6) },
+    { t: 'stylus', w: 3.4, speed: 209, pts: line(391, 136, 420, 166, 6) },
+    { t: 'stylus', w: 3.4, speed: 200, pts: line(394, 124, 417, 151, 6) },
+    { t: 'stylus', w: 3.4, speed: 176, pts: line(430, 69, 445, 108, 6) },
+    { t: 'stylus', w: 3.4, speed: 172, pts: line(450, 56, 460, 95, 6) },
+    { t: 'stylus', w: 3.4, speed: 194, pts: line(476, 47, 480, 82, 6) },
+    { t: 'stylus', w: 3.4, speed: 210, pts: line(499, 44, 499, 87, 6) },
+    { t: 'stylus', w: 3.4, speed: 196, pts: line(525, 47, 520, 84, 6) },
+    { t: 'stylus', w: 3.4, speed: 173, pts: line(555, 59, 545, 94, 6) },
+    { t: 'stylus', w: 3.4, speed: 175, pts: line(569, 68, 554, 108, 6) },
+    { t: 'stylus', w: 3.4, speed: 198, pts: line(606, 123, 583, 151, 6) },
+    { t: 'stylus', w: 3.4, speed: 210, pts: line(609, 138, 581, 166, 6) },
+    { t: 'stylus', w: 3.4, speed: 192, pts: line(593, 209, 555, 226, 6) },
+    { t: 'drop', at: [500, 270], r: 20, color: 0 },
+    { t: 'stylus', w: 7, speed: 160, pts: line(500, 264, 501, 332, 7) },
+    { t: 'trail', color: 0, a: 0.95, pts: curve(u => [500 + 16 * Math.sin(u * 3.1416), 300 + 262 * u], 0, 1, 24), r: u => (1.4 + 1.8 * u * u) * (1 + 0.1 * Math.sin(u * 31)) },
+    { t: 'trail', color: 0, a: 0.95, pts: curve(u => [500 - 95 * Math.pow(u, 1.5) - 12 * Math.sin(u * 3.1416), 562 - 215 * u], 0, 1, 20), r: u => 2.0 - 0.8 * u },
+    { t: 'drop', at: [402, 338], r: 15, color: 0 },
+    { t: 'drop', at: [395, 326], r: 9, color: 1 },
+    { t: 'stylus', w: 6, speed: 170, pts: line(406, 346, 382, 298, 5) },
+    ...leaf(-0.10, 236, -1.0, 9), ...leaf(0.08, 246, 0.85, 9), ...leaf(-0.34, 196, -1.35, 8), ...leaf(0.3, 204, 1.3, 8.5), ...leaf(0.02, 216, 0.3, 5.5), ...leaf(-0.22, 150, -1.7, 6), ...leaf(0.22, 142, 1.8, 5.5),
+  ] },
+  { name: 'Çiçek', about: 'A simple flower on a pale combed ground: five drops one inside another, ten strokes drawn in towards the middle, and a last drop for its heart', palette: 5, seed: 17, ground: true, steps: [
+    ...Array.from({ length: 8 }, (_, i) => pass(i * 1.75)),
+    ...[0, 1, 2, 3].map(i => ({ t: 'comb', speed: 300, pts: line(120 + i * 253, -70, 124 + i * 253, 700, 16) })),
+    { t: 'drop', at: [500, 310], r: 118, color: 1 },
+    { t: 'drop', at: [500, 310], r: 94, color: 2 },
+    { t: 'drop', at: [500, 310], r: 72, color: 3 },
+    { t: 'drop', at: [500, 310], r: 52, color: 1 },
+    { t: 'drop', at: [500, 310], r: 32, color: 2 },
+    { t: 'stylus', w: 11.0, speed: 240, pts: line(704, 331, 530, 313, 7) },
+    { t: 'stylus', w: 9.8, speed: 269, pts: line(283, 314, 470, 311, 7) },
+    { t: 'stylus', w: 12.4, speed: 255, pts: line(577, 497, 511, 337, 7) },
+    { t: 'stylus', w: 10.6, speed: 219, pts: line(463, 120, 494, 280, 7) },
+    { t: 'stylus', w: 10.0, speed: 213, pts: line(341, 448, 478, 329, 7) },
+    { t: 'stylus', w: 12.5, speed: 246, pts: line(673, 182, 525, 291, 7) },
+    { t: 'stylus', w: 10.2, speed: 270, pts: line(353, 180, 479, 291, 7) },
+    { t: 'stylus', w: 10.4, speed: 250, pts: line(673, 406, 528, 326, 7) },
+    { t: 'stylus', w: 12.5, speed: 215, pts: line(579, 110, 510, 284, 7) },
+    { t: 'stylus', w: 9.9, speed: 217, pts: line(428, 507, 489, 341, 7) },
+    { t: 'drop', at: [500, 310], r: 15, color: 0 },
+    { t: 'drop', at: [500, 310], r: 7, color: 2 },
+  ] },
+  { name: 'Kalpler', about: 'Hearts on a pale gel-git ground: five nested drops, each split by one stroke drawn straight through it', palette: 5, seed: 12, ground: true, steps: [
+    ...Array.from({ length: 9 }, (_, i) => pass(i * 1.56)),
+    { t: 'drop', at: [150, 266], r: 50, color: 1 },
+    { t: 'drop', at: [150, 266], r: 30, color: 2 },
+    { t: 'drop', at: [150, 266], r: 13, color: 1 },
+    { t: 'drop', at: [325, 334], r: 50, color: 1 },
+    { t: 'drop', at: [325, 334], r: 30, color: 2 },
+    { t: 'drop', at: [325, 334], r: 13, color: 1 },
+    { t: 'drop', at: [500, 266], r: 50, color: 1 },
+    { t: 'drop', at: [500, 266], r: 30, color: 2 },
+    { t: 'drop', at: [500, 266], r: 13, color: 1 },
+    { t: 'drop', at: [675, 334], r: 50, color: 1 },
+    { t: 'drop', at: [675, 334], r: 30, color: 2 },
+    { t: 'drop', at: [675, 334], r: 13, color: 1 },
+    { t: 'drop', at: [850, 266], r: 50, color: 1 },
+    { t: 'drop', at: [850, 266], r: 30, color: 2 },
+    { t: 'drop', at: [850, 266], r: 13, color: 1 },
+    { t: 'stylus', w: 15, speed: 230, pts: line(147, 178, 150, 358, 10) },
+    { t: 'stylus', w: 15, speed: 230, pts: line(328, 246, 325, 426, 10) },
+    { t: 'stylus', w: 15, speed: 230, pts: line(497, 178, 500, 358, 10) },
+    { t: 'stylus', w: 15, speed: 230, pts: line(678, 246, 675, 426, 10) },
+    { t: 'stylus', w: 15, speed: 230, pts: line(847, 178, 850, 358, 10) },
+  ] },
+  { name: 'Papatya', about: 'A daisy on a night ground: a ring of white drops each drawn in to the middle, a yellow centre, stem and leaves', palette: 4, seed: 8, ground: true, steps: [
+    { t: 'drop', at: [500, 125], r: 24, color: 1 },
+    { t: 'drop', at: [473, 280], r: 24, color: 1 },
+    { t: 'drop', at: [551, 144], r: 24, color: 1 },
+    { t: 'drop', at: [431, 245], r: 24, color: 1 },
+    { t: 'drop', at: [579, 191], r: 24, color: 1 },
+    { t: 'drop', at: [421, 191], r: 24, color: 1 },
+    { t: 'drop', at: [569, 245], r: 24, color: 1 },
+    { t: 'drop', at: [449, 144], r: 24, color: 1 },
+    { t: 'drop', at: [527, 280], r: 24, color: 1 },
+    { t: 'stylus', w: 9, speed: 200, pts: line(500, 123, 500, 191, 6) },
+    { t: 'stylus', w: 9, speed: 200, pts: line(472, 282, 495, 218, 6) },
+    { t: 'stylus', w: 9, speed: 200, pts: line(553, 142, 509, 194, 6) },
+    { t: 'stylus', w: 9, speed: 200, pts: line(429, 246, 488, 212, 6) },
+    { t: 'stylus', w: 9, speed: 200, pts: line(581, 191, 514, 203, 6) },
+    { t: 'stylus', w: 9, speed: 200, pts: line(419, 191, 486, 203, 6) },
+    { t: 'stylus', w: 9, speed: 200, pts: line(571, 246, 512, 212, 6) },
+    { t: 'stylus', w: 9, speed: 200, pts: line(447, 142, 491, 194, 6) },
+    { t: 'stylus', w: 9, speed: 200, pts: line(528, 282, 505, 218, 6) },
+    { t: 'drop', at: [500, 205], r: 22, color: 2 },
+    { t: 'trail', color: 0, pts: curve(u => [500 - 12 * Math.sin(u * 3.1), 322 + 280 * u], 0, 1, 20), r: u => 2.4 + 1.2 * u },
+    ...blade(u => [498 - 150 * u * u - 20 * u, 600 - 200 * u + 30 * u * u], 9),
+    ...blade(u => [502 + 150 * u * u + 20 * u, 600 - 180 * u + 30 * u * u], 9),
+  ] },
+  { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', palette: 0, seed: 14, ground: true, steps: [
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [95 + (3 + a * 3.6) * Math.cos(a + 0), 80 + (3 + a * 3.6) * Math.sin(a + 0)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [257 + (3 + a * 3.6) * Math.cos(a + 1), 80 + (3 + a * 3.6) * Math.sin(a + 1)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [419 + (3 + a * 3.6) * Math.cos(a + 2), 80 + (3 + a * 3.6) * Math.sin(a + 2)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [581 + (3 + a * 3.6) * Math.cos(a + 3), 80 + (3 + a * 3.6) * Math.sin(a + 3)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [743 + (3 + a * 3.6) * Math.cos(a + 4), 80 + (3 + a * 3.6) * Math.sin(a + 4)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [905 + (3 + a * 3.6) * Math.cos(a + 5), 80 + (3 + a * 3.6) * Math.sin(a + 5)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [135 + (3 + a * 3.6) * Math.cos(a + 3), 233 + (3 + a * 3.6) * Math.sin(a + 3)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [297 + (3 + a * 3.6) * Math.cos(a + 4), 233 + (3 + a * 3.6) * Math.sin(a + 4)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [459 + (3 + a * 3.6) * Math.cos(a + 5), 233 + (3 + a * 3.6) * Math.sin(a + 5)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [621 + (3 + a * 3.6) * Math.cos(a + 0), 233 + (3 + a * 3.6) * Math.sin(a + 0)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [783 + (3 + a * 3.6) * Math.cos(a + 1), 233 + (3 + a * 3.6) * Math.sin(a + 1)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [945 + (3 + a * 3.6) * Math.cos(a + 2), 233 + (3 + a * 3.6) * Math.sin(a + 2)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [95 + (3 + a * 3.6) * Math.cos(a + 0), 386 + (3 + a * 3.6) * Math.sin(a + 0)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [257 + (3 + a * 3.6) * Math.cos(a + 1), 386 + (3 + a * 3.6) * Math.sin(a + 1)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [419 + (3 + a * 3.6) * Math.cos(a + 2), 386 + (3 + a * 3.6) * Math.sin(a + 2)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [581 + (3 + a * 3.6) * Math.cos(a + 3), 386 + (3 + a * 3.6) * Math.sin(a + 3)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [743 + (3 + a * 3.6) * Math.cos(a + 4), 386 + (3 + a * 3.6) * Math.sin(a + 4)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [905 + (3 + a * 3.6) * Math.cos(a + 5), 386 + (3 + a * 3.6) * Math.sin(a + 5)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [135 + (3 + a * 3.6) * Math.cos(a + 3), 539 + (3 + a * 3.6) * Math.sin(a + 3)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [297 + (3 + a * 3.6) * Math.cos(a + 4), 539 + (3 + a * 3.6) * Math.sin(a + 4)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [459 + (3 + a * 3.6) * Math.cos(a + 5), 539 + (3 + a * 3.6) * Math.sin(a + 5)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [621 + (3 + a * 3.6) * Math.cos(a + 0), 539 + (3 + a * 3.6) * Math.sin(a + 0)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [783 + (3 + a * 3.6) * Math.cos(a + 1), 539 + (3 + a * 3.6) * Math.sin(a + 1)], 12.6, 0, 44) },
+    { t: 'stylus', w: 14, speed: 300, pts: curve(a => [945 + (3 + a * 3.6) * Math.cos(a + 2), 539 + (3 + a * 3.6) * Math.sin(a + 2)], 12.6, 0, 44) },
+  ] },
+];
+let replay = null;
+const cur = document.createElement('div'); cur.id = 'cur'; tray.appendChild(cur);
+function startReplay(i) {
+  const d = REPLAYS[i];
+  stopReplay(); clearTray(true);
+  seed = d.seed; palIdx = d.palette; colorIdx = -1; buildSwatches(); touched = true;
+  if (d.ground) layGround();
+  const s = 0.9 * Math.min(W / 1000, H / 620);        // the sheet that will be lifted is a little smaller than the tray
+  replay = { d, i: -1, wait: 0.5, pts: null, k: 0, speed: 0, s, settle: true, map: ([x, y]) => [W / 2 + (x - 500) * s, H / 2 + (y - 310) * s] };
+  say('Replaying ' + d.name + ' · touch the tray to take over', 4000);
+}
+function stopReplay(msg) {
+  if (!replay) return;
+  release('replay'); replay = null; stylusR = 26; cur.style.opacity = 0; colorIdx = -1; buildSwatches(); setTool('stylus', true);
+  if (msg) say(msg);
+}
+function stepReplay(dt) {
+  const r = replay; if (!r) return;
+  if (r.settle) { if (script.length || growing.length) return; r.settle = false; }      // let the paint finish spreading first
+  if (r.pts) {
+    const p = pointers.get('replay'); let left = r.speed * dt;
+    while (left > 0 && r.k < r.pts.length) {
+      const [tx, ty] = r.pts[r.k], d = Math.hypot(tx - p.x, ty - p.y);
+      if (d <= left) { p.x = tx; p.y = ty; left -= d; r.k++; } else { p.x += (tx - p.x) * left / d; p.y += (ty - p.y) * left / d; left = 0; }
+      p.path.push(p.x, p.y);
+    }
+    cur.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
+    if (r.k >= r.pts.length) { release('replay'); r.pts = null; r.wait = 0.45; cur.style.opacity = 0; }
+    return;
+  }
+  if ((r.wait -= dt) > 0) return;
+  const st = r.d.steps[++r.i];
+  if (!st) return stopReplay('Finished · now try it yourself');
+  if (st.color !== undefined) { colorIdx = st.color; buildSwatches(); }
+  if (st.t === 'wait') r.wait = st.s;
+  else if (st.t === 'trail') { { let col = shade(PALETTES[palIdx].c[st.color], 0.15); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeTrail(st.pts.map(q => r.map(q)), u => st.r(u) * r.s, col, st.a || 1, st.push !== false); } r.settle = false; r.wait = 0.45; }
+  else if (st.t === 'drop') { const [x, y] = r.map(st.at); makeDrop(x, y, st.r * r.s, shade(PALETTES[palIdx].c[st.color], st.quick ? 0 : 0.3)); r.settle = !st.quick; r.wait = st.quick ? 0.05 : 0.12; }
+  else {
+    setTool(st.t, true); stylusR = st.w || 26; r.pts = chaikin(chaikin(st.pts.map(r.map))); r.speed = (st.speed || 520) * r.s; r.k = 1;
+    press('replay', r.pts[0][0], r.pts[0][1]);
+    cur.style.transform = 'translate(' + r.pts[0][0] + 'px,' + r.pts[0][1] + 'px)'; cur.style.opacity = 1;
+  }
+}
+
+/* ---------- main loop ---------- */
+let last = 0, drip = 2;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = clamp((now - last) / 1000, 1 / 240, 1 / 30); last = now; clock += dt;
+  while (script.length && script[0].t <= clock) { const s = script.shift();
+    let x = s.x, y = s.y;
+    if (x === undefined) for (let tries = s.free ? 10 : 1; tries > 0; tries--) { x = rnd(-BLEED, W + BLEED); y = rnd(-BLEED, H + BLEED); if (!s.free || !inPaint(x, y)) break; }
+    let k = s.vary ? grain(x, y) : 1;
+    if (s.inner && nestAt.has(s.id)) [x, y, k] = nestAt.get(s.id); else if (s.id !== undefined && !s.inner) nestAt.set(s.id, [x + rnd(-0.12, 0.12) * s.r, y + rnd(-0.12, 0.12) * s.r, k]);
+    makeDrop(x, y, Math.min(64, s.r * k), s.color, s.alpha); }
+  if (!script.length && nestAt.size) nestAt.clear();
+  if (!restLive && !script.length && !growing.length) restLive = true;
+  forced = false;
+  stepReplay(dt);
+  useTools(dt);
+  if (fluidActive) {
+    project();
+    if (maxSpeed < 0.5 && !forced) { U.fill(0); V.fill(0); P.fill(0); fluidActive = false; }
+    else { carry(dt); advectRest(dt); advectVelocity(dt); }
+  }
+  growDrops(dt);
+  tidy();
+  if (paintDirty) { drawPaint(); uploadPaint(); paintDirty = false; }
+  if ((drip -= dt) < 0) { drip = rnd(1.2, 3.5); bump(rnd(0, W), rnd(0, H), rnd(6, 14), rnd(-0.25, 0.25), true); }
+  waveAcc = Math.min(waveAcc + dt * 120, 4);
+  while (waveAcc >= 1) { waveStep(); waveAcc -= 1; }
+  render(now / 1000, 1);
+}
+function resize() {
+  W = tray.clientWidth; H = tray.clientHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  view.width = Math.round(W * dpr); view.height = Math.round(H * dpr);
+  pscale = Math.min(Math.max(dpr, 2), Math.sqrt(5e6 / (W * H)));
+  paint.width = Math.round(W * pscale); paint.height = Math.round(H * pscale);
+  pscale = paint.width / W;
+  initFluid(); initWave(); initConfine(); paintDirty = true;
+}
+
+/* ---------- UI ---------- */
+const HINTS = {
+  stylus: 'Drag through the colours to swirl them',
+  comb: 'Pull the comb slowly across the tray',
+  wide: 'Pull the wide comb once, slowly, from one side of the tray to the other',
+  sprinkle: 'Tap or drag to sprinkle paint',
+  line: 'Drag to lay a line of paint: a stem, a leaf',
+  drop: 'Tap to drop paint · hold to let it spread',
+};
+let hintTimer = 0;
+function say(text, ms = 2600) { hint.textContent = text; hint.classList.add('on'); clearTimeout(hintTimer); hintTimer = setTimeout(() => hint.classList.remove('on'), ms); }
+function setTool(t, quiet) {
+  tool = t;
+  for (const b of document.querySelectorAll('#tools button')) b.classList.toggle('on', b.dataset.tool === t);
+  $('#swatches').style.opacity = $('#pal').style.opacity = (t === 'stylus' || t === 'comb' || t === 'wide') ? 0.45 : 1;
+  if (!quiet) say(HINTS[t]);
+}
+function buildSwatches() {
+  const box = $('#swatches'); box.innerHTML = '';
+  const c = PALETTES[palIdx].c;
+  const add = (i, bg, title) => {
+    const b = document.createElement('button'); b.className = 'sw' + (i === colorIdx ? ' on' : ''); b.style.background = bg; b.title = title;
+    b.onclick = () => { colorIdx = i; buildSwatches(); if (tool === 'stylus' || tool === 'comb' || tool === 'wide') setTool('drop'); };
+    box.appendChild(b);
+  };
+  add(-1, 'conic-gradient(' + c.concat(c[0]).join(',') + ')', 'A new colour for every gesture');
+  c.forEach((h, i) => add(i, h, h));
+  $('#pal').textContent = PALETTES[palIdx].name;
+}
+function clearTray(quiet) {
+  if (!quiet) stopReplay();
+  polys = []; growing = []; script = []; totalVerts = 0; paintDirty = true; paintArea = 0;
+  U.fill(0); V.fill(0); P.fill(0); fluidActive = false; RX.fill(0); RY.fill(0); MK.fill(0); restDirty = restLive = true;
+  for (const p of pointers.values()) p.g = null;
+  pointers.clear();
+  for (let i = 0; i < 5; i++) bump(rnd(0, W), rnd(0, H), 30, rnd(-0.6, 0.6), true);
+  if (quiet === true) return;
+  setTool('sprinkle', true); say('A fresh tray. Sprinkle some colour, then swirl it');
+}
+function save() {
+  render(0, 0);
+  view.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ebru.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png');
+  say('Print lifted · saved as ebru.png');
+}
+for (const b of document.querySelectorAll('#tools button')) b.onclick = () => setTool(b.dataset.tool);
+$('#pal').onclick = () => { palIdx = (palIdx + 1) % PALETTES.length; if (colorIdx >= PALETTES[palIdx].c.length) colorIdx = -1; buildSwatches(); };
+$('#clear').onclick = () => clearTray();
+const menu = $('#menu');
+REPLAYS.forEach((d, i) => {
+  const b = document.createElement('button'); b.className = 'item';
+  b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = d.name; b.lastChild.textContent = d.about;
+  b.onclick = () => { menu.classList.remove('on'); startReplay(i); };
+  menu.appendChild(b);
+});
+$('#replay').onclick = e => { e.stopPropagation(); menu.classList.toggle('on'); };
+addEventListener('pointerdown', e => { if (!menu.contains(e.target) && e.target.id !== 'replay') menu.classList.remove('on'); }); $('#save').onclick = save;
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase(), t = { 1: 'stylus', 2: 'comb', 3: 'sprinkle', 4: 'drop', 5: 'wide', 6: 'line' }[k];
+  if (t) setTool(t); else if (k === 'c') clearTray(); else if (k === 'escape') { menu.classList.remove('on'); stopReplay('Over to you'); } else if (k === 's') save(); else if (k === 'p') $('#pal').click();
+});
+addEventListener('resize', resize);
+
+initGL(); resize(); buildSwatches(); setTool('stylus', true); layGround();
+setTimeout(() => { if (!touched) say(HINTS.stylus, 6000); }, 2600);
+requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+</script>
+</body>
+</html>
