@@ -35,6 +35,7 @@
   button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   button small { font-size: 11px; font-weight: 600; }
   button.txt { flex-direction: row; min-width: 0; padding: 9px 12px; font-size: 12.5px; font-weight: 600; }
+  #replay { flex-direction: column; gap: 2px; } #replay small { display: block; font-size: 10.5px; font-weight: 500; opacity: .8; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #replay small:empty { display: none; }
   #menu { position: fixed; left: 0; right: 0; margin: 0 auto; width: min(360px, calc(100vw - 36px)); bottom: calc(92px + env(safe-area-inset-bottom));
     display: none; flex-direction: column; gap: 2px; padding: 8px; border-radius: 16px; background: #1c1410ee; max-height: 60vh; overflow: auto;
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 30px #0008, inset 0 1px 0 #fff1; }
@@ -68,7 +69,7 @@
   <button class="txt" id="pal" title="Change palette (P)">Klasik</button>
   <div class="sep"></div>
   <div class="grp">
-    <button class="txt" id="replay" title="Watch a painting being made">Replay</button>
+    <button class="txt" id="replay" title="Watch a painting being made">Replay<small id="replayName"></small></button>
     <button class="txt" id="clear" title="Fresh tray (C)">Clear</button>
     <button class="txt" id="save" title="Lift the print as PNG (S)">Save</button>
   </div>
@@ -1337,6 +1338,7 @@ function startReplay(i) {
   if (d.ground) layGround();
   const s = 0.9 * Math.min(W / 1000, H / 620);        // the sheet that will be lifted is a little smaller than the tray
   replay = { d, i: -1, wait: 0.5, pts: null, k: 0, speed: 0, s, settle: true, map: ([x, y]) => [W / 2 + (x - 500) * s, H / 2 + (y - 310) * s] };
+  $('#replayName').textContent = d.name;      // the bar says which painting is on the tray
   say('Replaying ' + d.name + ' · touch the tray to take over', 4000);
 }
 function stopReplay(msg) {
@@ -1443,7 +1445,7 @@ function buildSwatches() {
   $('#pal').textContent = PALETTES[palIdx].name;
 }
 function clearTray(quiet) {
-  if (!quiet) stopReplay();
+  if (!quiet) { stopReplay(); $('#replayName').textContent = ''; }
   polys = []; growing = []; script = []; totalVerts = 0; paintDirty = true; paintArea = 0;
   U.fill(0); V.fill(0); P.fill(0); fluidActive = false; RX.fill(0); RY.fill(0); MK.fill(0); restDirty = restLive = true;
   for (const p of pointers.values()) p.g = null;
@@ -1468,7 +1470,7 @@ REPLAYS.forEach((d, i) => {
   menu.appendChild(b);
 });
 $('#replay').onclick = e => { e.stopPropagation(); menu.classList.toggle('on'); };
-addEventListener('pointerdown', e => { if (!menu.contains(e.target) && e.target.id !== 'replay') menu.classList.remove('on'); }); $('#save').onclick = save;
+addEventListener('pointerdown', e => { if (!menu.contains(e.target) && !e.target.closest('#replay')) menu.classList.remove('on'); }); $('#save').onclick = save;
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase(), t = { 1: 'stylus', 2: 'comb', 3: 'sprinkle', 4: 'drop', 5: 'wide', 6: 'line' }[k];
