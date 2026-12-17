@@ -62,7 +62,6 @@
 <button data-tool="wide" data-i18n-title="wideTitle"><svg viewBox="0 0 24 24"><path d="M3 7h18"/><path d="M4 7v10M6.3 7v10M8.600 7v10M10.900 7v10M13.200 7v10M15.500 7v10M17.800 7v10M20 7v10"/></svg><small data-i18n="wide"></small></button>
     <button data-tool="sprinkle" data-i18n-title="sprinkleTitle"><svg viewBox="0 0 24 24"><circle cx="6" cy="8" r="1.6"/><circle cx="13" cy="5.500" r="1"/><circle cx="17.500" cy="11" r="2.300"/><circle cx="9.500" cy="15" r="2.600"/><circle cx="17" cy="18.500" r="1.200"/></svg><small data-i18n="sprinkle"></small></button>
     <button data-tool="drop" data-i18n-title="dropTitle"><svg viewBox="0 0 24 24"><path d="M12 3.500c3.500 4.200 5.500 7.200 5.500 10a5.500 5.500 0 0 1-11 0c0-2.800 2-5.800 5.500-10Z"/></svg><small data-i18n="drop"></small></button>
-    <button data-tool="line" data-i18n-title="lineTitle"><svg viewBox="0 0 24 24"><path d="M4 20c3-9 8-14 16-16"/><path d="M4 20c6-3 11-8 16-16"/></svg><small data-i18n="line"></small></button>
   </div>
   <div class="sep"></div>
   <div class="grp" id="swatches"></div>
@@ -892,21 +891,11 @@ function press(id, x, y) {
   const p = { x, y, lx: x, ly: y, vx: 0, vy: 0, dx: 0, dy: 0, acc: 0, color: null, g: null, path: [] };
   if (tool === 'sprinkle') { p.color = nextColor(); p.acc = 5; }
   else if (tool === 'drop') { p.color = nextColor(); p.g = makeDrop(x, y, 24, p.color); p.g.held = true; }
-  else if (tool === 'line') { p.color = nextColor(); p.trail = [[x, y]]; p.tp = null; }
   else bump(x, y, 9, -0.5, true);
   pointers.set(id, p);
   return p;
 }
-// a line of paint from a loaded stylus: thin at both ends, fuller in the middle. While it is being drawn it only lies on the surface; once lifted it makes room for itself.
-function layLine(p, done) {
-  if (p.tp) { const i = polys.indexOf(p.tp); if (i >= 0) polys.splice(i, 1); p.tp = null; }
-  const t = p.trail; let len = 0; for (let i = 1; i < t.length; i++) len += Math.hypot(t[i][0] - t[i - 1][0], t[i][1] - t[i - 1][1]);
-  if (len < 6) return;
-  const rm = clamp(len / 34, 1.6, 7);
-  p.tp = makeTrail(t, u => 0.6 + rm * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.94 + 0.06)), 0.8) * (1 - 0.3 * u), p.color, 0.9, done);
-  paintDirty = true;
-}
-function release(id) { const p = pointers.get(id); if (p && p.g) p.g.held = false; if (p && p.trail) layLine(p, true); pointers.delete(id); }
+function release(id) { const p = pointers.get(id); if (p && p.g) p.g.held = false; pointers.delete(id); }
 view.addEventListener('pointerdown', e => {
   if (e.button > 0) return;
   if (replay) stopReplay(T('over'));
@@ -935,10 +924,6 @@ function useTools(dt) {
         p.acc -= 1;
         makeDrop(p.x + gauss() * 44, p.y + gauss() * 44, 3 + 17 * Math.pow(rand(), 2.4), p.color);
       }
-    } else if (p.trail) {
-      const t = p.trail; let grew = false;
-      for (let i = 0; i < p.path.length; i += 2) { const l = t[t.length - 1]; if (Math.hypot(p.path[i] - l[0], p.path[i + 1] - l[1]) > 5 && t.length < 600) { t.push([p.path[i], p.path[i + 1]]); grew = true; } }
-      if (grew) layLine(p, false);
     } else if (tool === 'drop') {
       const g = p.g;
       if (Math.hypot(p.x - g.x, p.y - g.y) > 34 + Math.sqrt(g.total) * 0.5) {
@@ -1410,15 +1395,14 @@ function resize() {
 const STR = {
   en: {
     docTitle: 'Ebru · Turkish marbling',
-    stylus: 'Stylus', comb: 'Comb', wide: 'Wide', sprinkle: 'Sprinkle', drop: 'Drop', line: 'Line',
-    stylusTitle: 'Stylus / biz (1)', combTitle: 'Comb / tarak (2)', wideTitle: 'Wide comb, as wide as the tray (5)', sprinkleTitle: 'Sprinkle / fırça (3)', dropTitle: 'Drop / damla (4)', lineTitle: 'Line of paint from a loaded stylus: stems and leaves (6)',
+    stylus: 'Stylus', comb: 'Comb', wide: 'Wide', sprinkle: 'Sprinkle', drop: 'Drop',
+    stylusTitle: 'Stylus / biz (1)', combTitle: 'Comb / tarak (2)', wideTitle: 'Wide comb, as wide as the tray (5)', sprinkleTitle: 'Sprinkle / fırça (3)', dropTitle: 'Drop / damla (4)',
     palTitle: 'Change palette (P)', replay: 'Replay', replayTitle: 'Watch a painting being made', clear: 'Clear', clearTitle: 'Fresh tray (C)', save: 'Save', saveTitle: 'Lift the print as PNG (S)',
     anyColour: 'A new colour for every gesture',
     hintStylus: 'Drag through the colours to swirl them',
     hintComb: 'Pull the comb slowly across the tray',
     hintWide: 'Pull the wide comb once, slowly, from one side of the tray to the other',
     hintSprinkle: 'Tap or drag to sprinkle paint',
-    hintLine: 'Drag to lay a line of paint: a stem, a leaf',
     hintDrop: 'Tap to drop paint · hold to let it spread',
     replaying: name => 'Replaying ' + name + ' · touch the tray to take over',
     finished: 'Finished · now try it yourself', over: 'Over to you',
@@ -1426,15 +1410,14 @@ const STR = {
   },
   tr: {
     docTitle: 'Ebru · Suyun üstünde resim',
-    stylus: 'Biz', comb: 'Tarak', wide: 'Geniş', sprinkle: 'Serpme', drop: 'Damla', line: 'Çizgi',
-    stylusTitle: 'Biz (1)', combTitle: 'Tarak (2)', wideTitle: 'Tekne genişliğinde geniş tarak (5)', sprinkleTitle: 'Fırçayla serpme (3)', dropTitle: 'Damla (4)', lineTitle: 'Boya yüklü bizle çizgi: saplar ve yapraklar (6)',
+    stylus: 'Biz', comb: 'Tarak', wide: 'Geniş', sprinkle: 'Serpme', drop: 'Damla',
+    stylusTitle: 'Biz (1)', combTitle: 'Tarak (2)', wideTitle: 'Tekne genişliğinde geniş tarak (5)', sprinkleTitle: 'Fırçayla serpme (3)', dropTitle: 'Damla (4)',
     palTitle: 'Paleti değiştir (P)', replay: 'İzle', replayTitle: 'Bir ebrunun yapılışını izle', clear: 'Temizle', clearTitle: 'Temiz tekne (C)', save: 'Kaydet', saveTitle: 'Kâğıdı kaldır, PNG olarak kaydet (S)',
     anyColour: 'Her harekette yeni bir renk',
     hintStylus: 'Renklerin içinden sürükleyerek onları döndür',
     hintComb: 'Tarağı tekne boyunca yavaşça çek',
     hintWide: 'Geniş tarağı teknenin bir ucundan öbür ucuna bir kez, yavaşça çek',
     hintSprinkle: 'Boya serpmek için dokun ya da sürükle',
-    hintLine: 'Boyadan bir çizgi çekmek için sürükle: bir sap, bir yaprak',
     hintDrop: 'Boya damlatmak için dokun · yayılması için basılı tut',
     replaying: name => name + ' yapılıyor · devralmak için tekneye dokun',
     finished: 'Bitti · şimdi sen dene', over: 'Sıra sende',
@@ -1520,7 +1503,7 @@ addEventListener('pointerdown', e => { if (!menu.contains(e.target) && !e.target
 $('#lang').onclick = () => setLang(lang === 'tr' ? 'en' : 'tr');
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const k = e.key.toLowerCase(), t = { 1: 'stylus', 2: 'comb', 3: 'sprinkle', 4: 'drop', 5: 'wide', 6: 'line' }[k];
+  const k = e.key.toLowerCase(), t = { 1: 'stylus', 2: 'comb', 3: 'sprinkle', 4: 'drop', 5: 'wide' }[k];
   if (t) setTool(t); else if (k === 'c') clearTray(); else if (k === 'escape') { menu.classList.remove('on'); stopReplay(T('over')); } else if (k === 's') save(); else if (k === 'p') $('#pal').click(); else if (k === 'l') $('#lang').click();
 });
 addEventListener('resize', resize);

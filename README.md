@@ -23,7 +23,6 @@ python3 -m http.server
 | 5 | Wide comb | A comb as wide as the tray, pulled once from side to side |
 | 3 | Sprinkle | Tap or drag to sprinkle paint |
 | 4 | Drop (damla) | Tap to drop paint, hold to let it spread |
-| 6 | Line | Drag to lay a line of paint: a stem, a leaf |
 
 Other keys: `P` next palette, `C` clear the tray, `S` save as PNG, `L` switch language, `Esc` stop a replay.
 
