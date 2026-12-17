@@ -57,21 +57,22 @@
 <div id="menu"></div>
 <div id="bar">
   <div class="grp" id="tools">
-    <button data-tool="stylus" title="Stylus / biz (1)"><svg viewBox="0 0 24 24"><path d="M19 4 8.5 14.5"/><path d="M8.5 14.5c-2.5.3-3.6 2-3 4.500 2.300.500 4.200-.700 4.500-3"/></svg><small>Stylus</small></button>
-    <button data-tool="comb" title="Comb / tarak (2)"><svg viewBox="0 0 24 24"><path d="M3 7h18"/><path d="M5 7v10M8.500 7v10M12 7v10M15.500 7v10M19 7v10"/></svg><small>Comb</small></button>
-<button data-tool="wide" title="Wide comb, as wide as the tray (5)"><svg viewBox="0 0 24 24"><path d="M3 7h18"/><path d="M4 7v10M6.3 7v10M8.600 7v10M10.900 7v10M13.200 7v10M15.500 7v10M17.800 7v10M20 7v10"/></svg><small>Wide</small></button>
-    <button data-tool="sprinkle" title="Sprinkle / fırça (3)"><svg viewBox="0 0 24 24"><circle cx="6" cy="8" r="1.6"/><circle cx="13" cy="5.500" r="1"/><circle cx="17.500" cy="11" r="2.300"/><circle cx="9.500" cy="15" r="2.600"/><circle cx="17" cy="18.500" r="1.200"/></svg><small>Sprinkle</small></button>
-    <button data-tool="drop" title="Drop / damla (4)"><svg viewBox="0 0 24 24"><path d="M12 3.500c3.500 4.200 5.500 7.200 5.500 10a5.500 5.500 0 0 1-11 0c0-2.800 2-5.800 5.500-10Z"/></svg><small>Drop</small></button>
-    <button data-tool="line" title="Line of paint from a loaded stylus: stems and leaves (6)"><svg viewBox="0 0 24 24"><path d="M4 20c3-9 8-14 16-16"/><path d="M4 20c6-3 11-8 16-16"/></svg><small>Line</small></button>
+    <button data-tool="stylus" data-i18n-title="stylusTitle"><svg viewBox="0 0 24 24"><path d="M19 4 8.5 14.5"/><path d="M8.5 14.5c-2.5.3-3.6 2-3 4.500 2.300.500 4.200-.700 4.500-3"/></svg><small data-i18n="stylus"></small></button>
+    <button data-tool="comb" data-i18n-title="combTitle"><svg viewBox="0 0 24 24"><path d="M3 7h18"/><path d="M5 7v10M8.500 7v10M12 7v10M15.500 7v10M19 7v10"/></svg><small data-i18n="comb"></small></button>
+<button data-tool="wide" data-i18n-title="wideTitle"><svg viewBox="0 0 24 24"><path d="M3 7h18"/><path d="M4 7v10M6.3 7v10M8.600 7v10M10.900 7v10M13.200 7v10M15.500 7v10M17.800 7v10M20 7v10"/></svg><small data-i18n="wide"></small></button>
+    <button data-tool="sprinkle" data-i18n-title="sprinkleTitle"><svg viewBox="0 0 24 24"><circle cx="6" cy="8" r="1.6"/><circle cx="13" cy="5.500" r="1"/><circle cx="17.500" cy="11" r="2.300"/><circle cx="9.500" cy="15" r="2.600"/><circle cx="17" cy="18.500" r="1.200"/></svg><small data-i18n="sprinkle"></small></button>
+    <button data-tool="drop" data-i18n-title="dropTitle"><svg viewBox="0 0 24 24"><path d="M12 3.500c3.500 4.200 5.500 7.200 5.500 10a5.500 5.500 0 0 1-11 0c0-2.800 2-5.800 5.500-10Z"/></svg><small data-i18n="drop"></small></button>
+    <button data-tool="line" data-i18n-title="lineTitle"><svg viewBox="0 0 24 24"><path d="M4 20c3-9 8-14 16-16"/><path d="M4 20c6-3 11-8 16-16"/></svg><small data-i18n="line"></small></button>
   </div>
   <div class="sep"></div>
   <div class="grp" id="swatches"></div>
-  <button class="txt" id="pal" title="Change palette (P)">Klasik</button>
+  <button class="txt" id="pal" data-i18n-title="palTitle">Klasik</button>
   <div class="sep"></div>
   <div class="grp">
-    <button class="txt" id="replay" title="Watch a painting being made">Replay<small id="replayName"></small></button>
-    <button class="txt" id="clear" title="Fresh tray (C)">Clear</button>
-    <button class="txt" id="save" title="Lift the print as PNG (S)">Save</button>
+    <button class="txt" id="replay" data-i18n-title="replayTitle"><span data-i18n="replay"></span><small id="replayName"></small></button>
+    <button class="txt" id="clear" data-i18n="clear" data-i18n-title="clearTitle"></button>
+    <button class="txt" id="save" data-i18n="save" data-i18n-title="saveTitle"></button>
+    <button class="txt" id="lang"></button>
   </div>
 </div>
 <script>
@@ -907,7 +908,7 @@ function layLine(p, done) {
 function release(id) { const p = pointers.get(id); if (p && p.g) p.g.held = false; if (p && p.trail) layLine(p, true); pointers.delete(id); }
 view.addEventListener('pointerdown', e => {
   if (e.button > 0) return;
-  if (replay) stopReplay('Over to you');
+  if (replay) stopReplay(T('over'));
   view.setPointerCapture(e.pointerId);
   press(e.pointerId, ...pos(e));
   if (!touched) { touched = true; hint.classList.remove('on'); }
@@ -1107,18 +1108,18 @@ const calyx = (p, deg, L, cal) => { const from = fanAt(p, deg, L), a = cal * Mat
     { t: 'trail', quick: true, push: false, color: 0, light: 8, a: 0.4, pts: line(...c(0.04), ...c(0.36), 6), r: u => 0.2 + 0.015 * L * Math.sin(Math.PI * u) }]; };
 const bez3 = (a, b, c, d) => u => { const v = 1 - u, k = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u]; return [a[0] * k[0] + b[0] * k[1] + c[0] * k[2] + d[0] * k[3], a[1] * k[0] + b[1] * k[1] + c[1] * k[2] + d[1] * k[3]]; };
 const REPLAYS = [
-  { name: 'Dalga', about: 'A wave, a spiral and a lazy zigzag through a stone ground', palette: 0, seed: 7, ground: true, steps: [
+  { name: 'Dalga', about: 'A wave, a spiral and a lazy zigzag through a stone ground', aboutTr: 'Battal zeminde bir dalga, bir sarmal ve tembel bir zikzak', palette: 0, seed: 7, ground: true, steps: [
     { t: 'stylus', pts: wobble(curve(x => [x, 168 + Math.sin(x / 76) * 52], 120, 900, 28), 8, 1) },
     { t: 'stylus', pts: wobble(curve(a => [300 + Math.cos(a) * (40 + a * 11), 420 + Math.sin(a) * (40 + a * 11)], 0, 10.5, 40), 4, 2) },
     { t: 'stylus', pts: wobble(curve(t => [745 + 165 * Math.cos(t), 345 + t * 27], 0, 8.6, 40), 6, 3) },
   ] },
-  { name: 'Dört çizgi', about: 'Four careless strokes: two bends, a loop and a line', palette: 0, seed: 11, ground: true, steps: [
+  { name: 'Dört çizgi', about: 'Four careless strokes: two bends, a loop and a line', aboutTr: 'Dört gelişigüzel çizgi: iki kıvrım, bir ilmek ve bir düz çizgi', palette: 0, seed: 11, ground: true, steps: [
     { t: 'stylus', pts: wobble([...line(160, 120, 400, 320), ...line(400, 320, 240, 520)], 6, 1) },
     { t: 'stylus', pts: wobble([...line(840, 95, 640, 305), ...line(640, 305, 800, 495)], 6, 2) },
     { t: 'stylus', pts: wobble(curve(a => [510 + Math.cos(a) * (48 + a * 14), 305 + Math.sin(a) * (40 + a * 11)], 0, 7, 28), 4, 3) },
     { t: 'stylus', pts: wobble(line(120, 320, 900, 335, 30), 6, 4) },
   ] },
-  { name: 'Lale', about: 'A tulip on a pale blue ground: a green drop drawn up into a stem, four more drawn out into hooked leaves that meet at the foot, and a red drop whose shoulders are drawn up into two pointed petals', palette: 3, seed: 3, ground: true, steps: (() => {
+  { name: 'Lale', about: 'A tulip on a pale blue ground: a green drop drawn up into a stem, four more drawn out into hooked leaves that meet at the foot, and a red drop whose shoulders are drawn up into two pointed petals', aboutTr: 'Uçuk mavi zeminde bir lale: yeşil bir damla yukarı çekilip sap olur, dört damla daha dipte buluşan kıvrık yapraklara çekilir, kırmızı damlanın omuzları yukarı çekilerek iki sivri taç yaprak yapılır', palette: 3, seed: 3, ground: true, steps: (() => {
     // Every shape is pulled out of a round drop with the needle, as at the tray.
     // A point is drawn out in passes along one path, a broad needle first and finer ones further, so it tapers: passes = [needle, how far along the path]
     const S = [], FOOT = 590, GREEN = { color: 0, light: -22 }, RED = { color: 1, light: -18 };
@@ -1136,18 +1137,18 @@ const REPLAYS = [
     taper(u => [500, 32 + 44 * u], [[3, 1]]);
     return S;
   })() },
-  { name: 'Taraklı', about: 'Gel-git, then the comb drawn once down the tray through the lines', palette: 0, seed: 21, ground: true, steps: [
+  { name: 'Taraklı', about: 'Gel-git, then the comb drawn once down the tray through the lines', aboutTr: 'Gel-git, ardından tarak çizgilerin içinden tekne boyunca bir kez aşağı çekilir', palette: 0, seed: 21, ground: true, steps: [
     ...Array.from({ length: 12 }, (_, i) => pass(i * 1.17)),
     ...[0, 1, 2, 3].map(i => ({ t: 'comb', speed: 300, pts: line(120 + i * 253, -70, 124 + i * 253, 700, 16) })),
   ] },
-  { name: 'Gel-git', about: 'The stylus drawn straight across the tray, back and forth, fourteen times', palette: 0, seed: 5, ground: true, steps: [
+  { name: 'Gel-git', about: 'The stylus drawn straight across the tray, back and forth, fourteen times', aboutTr: 'Biz tekne boyunca dümdüz, bir ileri bir geri, on dört kez çekilir', palette: 0, seed: 5, ground: true, steps: [
     ...Array.from({ length: 14 }, (_, i) => pass(i)),
   ] },
-  { name: 'Şal', about: 'Fourteen passes back and forth across the tray, then three slow waves down through them', palette: 0, seed: 9, ground: true, steps: [
+  { name: 'Şal', about: 'Fourteen passes back and forth across the tray, then three slow waves down through them', aboutTr: 'Tekne boyunca on dört gel-git, ardından içlerinden aşağı doğru üç ağır dalga', palette: 0, seed: 9, ground: true, steps: [
     ...Array.from({ length: 14 }, (_, i) => pass(i)),
     ...[0, 1, 2].map(i => ({ t: 'stylus', w: 13, speed: 420, pts: wobble(curve(y => [190 + i * 310 + Math.sin(y / 95 + i) * 60, y], i % 2 ? 650 : -30, i % 2 ? -30 : 650, 30), 5, i + 9) })),
   ] },
-  { name: 'Karanfil', about: 'A carnation on a pale combed ground: five passes of the stylus, the wide comb drawn once down the tray, eight red, pink and cream drops one inside another drawn in from the rim into fringed petals, a green calyx, stem, bud and long arching leaves', palette: 6, seed: 4, ground: true, steps: [
+  { name: 'Karanfil', about: 'A carnation on a pale combed ground: five passes of the stylus, the wide comb drawn once down the tray, eight red, pink and cream drops one inside another drawn in from the rim into fringed petals, a green calyx, stem, bud and long arching leaves', aboutTr: 'Açık renkli taraklı zeminde bir karanfil: bizle beş geçiş, geniş tarak tekne boyunca bir kez aşağı çekilir, iç içe sekiz kırmızı, pembe ve krem damla kenarından içeri çekilerek saçaklı taç yapraklara dönüşür; yeşil bir çanak, sap, tomurcuk ve uzun, kavisli yapraklar', palette: 6, seed: 4, ground: true, steps: [
     ...Array.from({ length: 5 }, (_, i) => pass(i * 2.8)),
     { t: 'wide', speed: 260, pts: curve(u => [500 + 38 * Math.sin(u * 7.85), -70 + 770 * u], 0, 1, 30) },
     ...[[41, 1], [33, 2], [36, 1], [28, 2], [33, 1], [25, 3], [30, 1], [16, 2]].map(([r, color]) => ({ t: 'drop', at: [500, 162], r, color })),
@@ -1181,7 +1182,7 @@ const REPLAYS = [
     { t: 'stylus', w: 6, speed: 170, pts: line(406, 346, 382, 298, 5) },
     ...leaf(-0.10, 236, -1.0, 9), ...leaf(0.08, 246, 0.85, 9), ...leaf(-0.34, 196, -1.35, 8), ...leaf(0.3, 204, 1.3, 8.5), ...leaf(0.02, 216, 0.3, 5.5), ...leaf(-0.22, 150, -1.7, 6), ...leaf(0.22, 142, 1.8, 5.5),
   ] },
-  { name: 'Karanfiller', about: 'A spray of carnations on a pale stone ground: four fringed heads, orange, pink, crimson and plum, each a fan of fine lines of paint laid with a loaded stylus, ruffled by drawing the rim in between the petals and then fringed dark; green calyxes, a bud, thin arching stems and long blades of grass swept together at the foot', palette: 9, seed: 31, ground: true, steps: (() => {
+  { name: 'Karanfiller', about: 'A spray of carnations on a pale stone ground: four fringed heads, orange, pink, crimson and plum, each a fan of fine lines of paint laid with a loaded stylus, ruffled by drawing the rim in between the petals and then fringed dark; green calyxes, a bud, thin arching stems and long blades of grass swept together at the foot', aboutTr: 'Açık renkli battal zeminde bir demet karanfil: turuncu, pembe, kızıl ve mürdüm dört saçaklı çiçek; her biri boya yüklü bizle çekilmiş ince çizgilerden bir yelpaze, taç yaprakların arasından kenarı içeri çekilerek kıvrılmış, sonra koyu renkle saçaklanmış; yeşil çanaklar, bir tomurcuk, ince kavisli saplar ve dipte bir araya toplanan uzun otlar', palette: 9, seed: 31, ground: true, steps: (() => {
     const T = ([x, y]) => [500 + (x - 347) * 0.57, 310 + (y - 512) * 0.57], L = 40;
     const heads = [[[270, 282], -56, [[4, -6], [4, 7], [5, 4], [4, -14]], { cal: 146, tips: { color: 1, light: 10 }, rim: 0.88 }, [338, 560], 0.3], [[437, 279], 46, [1, 2, [3, -10]], { cal: -150 }, [364, 560], 0.3],
       [[240, 464], -80, [[1, -3], [2, -8], [3, -8]], { cal: 127 }, [304, 690], 0.3], [[476, 469], 80, [6, 7, [3, -6]], { cal: -127 }, [398, 710], 0.3]];
@@ -1217,28 +1218,21 @@ const REPLAYS = [
       { t: 'trail', color: 0, pts: line(...T([236, 603]), ...T([272, 615]), 8), r: u => 0.9 + 5.6 * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.2)), 0.7) },
     ];
   })() },
-  { name: 'Çiçek', about: 'A simple flower on a pale combed ground: five drops one inside another, ten strokes drawn in towards the middle, and a last drop for its heart', palette: 5, seed: 17, ground: true, steps: [
-    ...Array.from({ length: 8 }, (_, i) => pass(i * 1.75)),
-    ...[0, 1, 2, 3].map(i => ({ t: 'comb', speed: 300, pts: line(120 + i * 253, -70, 124 + i * 253, 700, 16) })),
-    { t: 'drop', at: [500, 310], r: 118, color: 1 },
-    { t: 'drop', at: [500, 310], r: 94, color: 2 },
-    { t: 'drop', at: [500, 310], r: 72, color: 3 },
-    { t: 'drop', at: [500, 310], r: 52, color: 1 },
-    { t: 'drop', at: [500, 310], r: 32, color: 2 },
-    { t: 'stylus', w: 11.0, speed: 240, pts: line(704, 331, 530, 313, 7) },
-    { t: 'stylus', w: 9.8, speed: 269, pts: line(283, 314, 470, 311, 7) },
-    { t: 'stylus', w: 12.4, speed: 255, pts: line(577, 497, 511, 337, 7) },
-    { t: 'stylus', w: 10.6, speed: 219, pts: line(463, 120, 494, 280, 7) },
-    { t: 'stylus', w: 10.0, speed: 213, pts: line(341, 448, 478, 329, 7) },
-    { t: 'stylus', w: 12.5, speed: 246, pts: line(673, 182, 525, 291, 7) },
-    { t: 'stylus', w: 10.2, speed: 270, pts: line(353, 180, 479, 291, 7) },
-    { t: 'stylus', w: 10.4, speed: 250, pts: line(673, 406, 528, 326, 7) },
-    { t: 'stylus', w: 12.5, speed: 215, pts: line(579, 110, 510, 284, 7) },
-    { t: 'stylus', w: 9.9, speed: 217, pts: line(428, 507, 489, 341, 7) },
-    { t: 'drop', at: [500, 310], r: 15, color: 0 },
-    { t: 'drop', at: [500, 310], r: 7, color: 2 },
-  ] },
-  { name: 'Kalpler', about: 'Hearts on a pale gel-git ground: five nested drops, each split by one stroke drawn straight through it', palette: 5, seed: 12, ground: true, steps: [
+  { name: 'Çiçek', about: 'A flower on a pale combed ground: red drops one inside another, the rim drawn in with the needle into petals, a pale drop in the middle drawn in the same way into petals of its own, and a dark heart', aboutTr: 'Açık renkli taraklı zeminde bir çiçek: iç içe kırmızı damlalar, kenarı iğneyle içeri çekilerek taç yapraklara dönüşür; ortadaki açık renkli damla da aynı yolla kendi yapraklarına çekilir, en ortada koyu bir göbek', palette: 5, seed: 17, ground: true, steps: (() => {
+    const S = [], C = [500, 310], RINGS = [[82, 1, -22], [75, 1, -4], [65, 1, -22], [60, 1, 2], [48, 1, 12]], NP = 8, PH = -1.5707963267948966, RIM = 140, RIN = 88, PPASS = [[30, 0.5], [14, 1]], WR = 72, WLIGHT = 8, NW = 8, WPH = -1.5707963267948966, WR0 = 106, WR1 = 20, WPASS = [[5, 1]], HR = 16;
+    const ray = (a, r) => [C[0] + r * Math.cos(a), C[1] + r * Math.sin(a)];
+    // a notch drawn in towards the middle at each of n places round the flower: a broad needle a little way, finer ones further, so it closes to a point
+    const notch = (n, a0, r0, r1, passes) => { for (let i = 0; i < n; i++) { const t = a0 + i * 2 * Math.PI / n; for (const [needle, k] of passes) S.push({ t: 'stylus', needle, speed: 300, rest: 0.08, pts: line(...ray(t, r0), ...ray(t, r0 + (r1 - r0) * k), 6) }); } };
+    for (let i = 0; i < 8; i++) S.push(pass(i * 1.75));
+    for (let i = 0; i < 4; i++) S.push({ t: 'comb', speed: 300, pts: line(120 + i * 253, -70, 124 + i * 253, 700, 16) });
+    for (const [r, color, light] of RINGS) S.push({ t: 'drop', at: C, r, color, light });
+    notch(NP, PH, RIM, RIN, PPASS);
+    S.push({ t: 'drop', at: C, r: WR, color: 3, light: WLIGHT });
+    notch(NW, WPH, WR0, WR1, WPASS);
+    S.push({ t: 'drop', at: C, r: HR, color: 0, light: -18 });
+    return S;
+  })() },
+  { name: 'Kalpler', about: 'Hearts on a pale gel-git ground: five nested drops, each split by one stroke drawn straight through it', aboutTr: 'Açık renkli gel-git zeminde kalpler: iç içe beş damla, her biri ortasından geçen tek bir çizgiyle ikiye ayrılır', palette: 5, seed: 12, ground: true, steps: [
     ...Array.from({ length: 9 }, (_, i) => pass(i * 1.56)),
     { t: 'drop', at: [150, 266], r: 50, color: 1 },
     { t: 'drop', at: [150, 266], r: 30, color: 2 },
@@ -1261,7 +1255,7 @@ const REPLAYS = [
     { t: 'stylus', w: 15, speed: 230, pts: line(678, 246, 675, 426, 10) },
     { t: 'stylus', w: 15, speed: 230, pts: line(847, 178, 850, 358, 10) },
   ] },
-  { name: 'Papatya', about: 'A daisy on a night ground: a ring of white drops each drawn in to the middle, a yellow centre, stem and leaves', palette: 4, seed: 8, ground: true, steps: [
+  { name: 'Papatya', about: 'A daisy on a night ground: a ring of white drops each drawn in to the middle, a yellow centre, stem and leaves', aboutTr: 'Gece zemininde bir papatya: her biri ortaya doğru çekilmiş beyaz damlalardan bir halka, sarı bir göbek, sap ve yapraklar', palette: 4, seed: 8, ground: true, steps: [
     { t: 'drop', at: [500, 125], r: 24, color: 1 },
     { t: 'drop', at: [473, 280], r: 24, color: 1 },
     { t: 'drop', at: [551, 144], r: 24, color: 1 },
@@ -1285,7 +1279,7 @@ const REPLAYS = [
     ...blade(u => [498 - 150 * u * u - 20 * u, 600 - 200 * u + 30 * u * u], 9),
     ...blade(u => [502 + 150 * u * u + 20 * u, 600 - 180 * u + 30 * u * u], 9),
   ] },
-  { name: 'Gelincik', about: 'Poppies on a sage stone ground: each flower four red drops set close together so they crowd one another into petals, a black heart drawn into a slit, one flower opened flat with a yellow eye; dark stems, a bud, and four toothed leaves', palette: 8, seed: 23, ground: true, steps: raised(-42, [
+  { name: 'Gelincik', about: 'Poppies on a sage stone ground: each flower four red drops set close together so they crowd one another into petals, a black heart drawn into a slit, one flower opened flat with a yellow eye; dark stems, a bud, and four toothed leaves', aboutTr: 'Adaçayı yeşili battal zeminde gelincikler: her çiçek, birbirini sıkıştırıp taç yaprağa dönüşen, yan yana dört kırmızı damla; siyah göbek bir yarığa çekilir, bir çiçek sarı gözüyle dümdüz açılmıştır; koyu saplar, bir tomurcuk ve dört dişli yaprak', palette: 8, seed: 23, ground: true, steps: raised(-42, [
     { t: 'stylus', w: 11, speed: 300, pts: curve(bez([500, 600], [476, 400], [440, 250]), 0, 1, 12) },
     { t: 'stylus', w: 11, speed: 300, pts: curve(bez([500, 600], [506, 400], [566, 250]), 0, 1, 12) },
     { t: 'stylus', w: 9, speed: 300, pts: curve(bez([500, 600], [500, 420], [502, 300]), 0, 1, 12) },
@@ -1302,7 +1296,7 @@ const REPLAYS = [
     ...holly(bez([494, 594], [424, 572], [404, 474]), 24, 6), ...holly(bez([506, 594], [576, 572], [596, 468]), 24, 6),
     ...holly(bez([497, 592], [466, 520], [450, 396]), 14, 6), ...holly(bez([503, 592], [534, 520], [550, 400]), 14, 6),
   ]) },
-  { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', palette: 0, seed: 14, ground: true, steps: [
+  { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [95 + (3 + a * 3.6) * Math.cos(a + 0), 80 + (3 + a * 3.6) * Math.sin(a + 0)], 12.6, 0, 44) },
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [257 + (3 + a * 3.6) * Math.cos(a + 1), 80 + (3 + a * 3.6) * Math.sin(a + 1)], 12.6, 0, 44) },
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [419 + (3 + a * 3.6) * Math.cos(a + 2), 80 + (3 + a * 3.6) * Math.sin(a + 2)], 12.6, 0, 44) },
@@ -1339,7 +1333,7 @@ function startReplay(i) {
   const s = 0.9 * Math.min(W / 1000, H / 620);        // the sheet that will be lifted is a little smaller than the tray
   replay = { d, i: -1, wait: 0.5, pts: null, k: 0, speed: 0, s, settle: true, map: ([x, y]) => [W / 2 + (x - 500) * s, H / 2 + (y - 310) * s] };
   $('#replayName').textContent = d.name;      // the bar says which painting is on the tray
-  say('Replaying ' + d.name + ' · touch the tray to take over', 4000);
+  say(T('replaying')(d.name), 4000);
 }
 function stopReplay(msg) {
   if (!replay) return;
@@ -1362,7 +1356,7 @@ function stepReplay(dt) {
   }
   if ((r.wait -= dt) > 0) return;
   const st = r.d.steps[++r.i];
-  if (!st) return stopReplay('Finished · now try it yourself');
+  if (!st) return stopReplay(T('finished'));
   if (st.color !== undefined) { colorIdx = st.color; buildSwatches(); }
   if (st.t === 'wait') r.wait = st.s;
   else if (st.t === 'trail') { { let col = shade(PALETTES[palIdx].c[st.color], 0.15); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeTrail(st.pts.map(q => r.map(q)), u => st.r(u) * r.s, col, st.a || 1, st.push !== false); } r.settle = false; r.wait = st.quick ? 0 : 0.45; if (st.quick && (r.burst = (r.burst || 0) + 1) % 5) return stepReplay(0); }      // fine lines go down five to a frame
@@ -1416,21 +1410,69 @@ function resize() {
 }
 
 /* ---------- UI ---------- */
-const HINTS = {
-  stylus: 'Drag through the colours to swirl them',
-  comb: 'Pull the comb slowly across the tray',
-  wide: 'Pull the wide comb once, slowly, from one side of the tray to the other',
-  sprinkle: 'Tap or drag to sprinkle paint',
-  line: 'Drag to lay a line of paint: a stem, a leaf',
-  drop: 'Tap to drop paint · hold to let it spread',
+const STR = {
+  en: {
+    docTitle: 'Ebru · Turkish marbling',
+    stylus: 'Stylus', comb: 'Comb', wide: 'Wide', sprinkle: 'Sprinkle', drop: 'Drop', line: 'Line',
+    stylusTitle: 'Stylus / biz (1)', combTitle: 'Comb / tarak (2)', wideTitle: 'Wide comb, as wide as the tray (5)', sprinkleTitle: 'Sprinkle / fırça (3)', dropTitle: 'Drop / damla (4)', lineTitle: 'Line of paint from a loaded stylus: stems and leaves (6)',
+    palTitle: 'Change palette (P)', replay: 'Replay', replayTitle: 'Watch a painting being made', clear: 'Clear', clearTitle: 'Fresh tray (C)', save: 'Save', saveTitle: 'Lift the print as PNG (S)',
+    anyColour: 'A new colour for every gesture',
+    hintStylus: 'Drag through the colours to swirl them',
+    hintComb: 'Pull the comb slowly across the tray',
+    hintWide: 'Pull the wide comb once, slowly, from one side of the tray to the other',
+    hintSprinkle: 'Tap or drag to sprinkle paint',
+    hintLine: 'Drag to lay a line of paint: a stem, a leaf',
+    hintDrop: 'Tap to drop paint · hold to let it spread',
+    replaying: name => 'Replaying ' + name + ' · touch the tray to take over',
+    finished: 'Finished · now try it yourself', over: 'Over to you',
+    fresh: 'A fresh tray. Sprinkle some colour, then swirl it', saved: 'Print lifted · saved as ebru.png',
+  },
+  tr: {
+    docTitle: 'Ebru · Suyun üstünde resim',
+    stylus: 'Biz', comb: 'Tarak', wide: 'Geniş', sprinkle: 'Serpme', drop: 'Damla', line: 'Çizgi',
+    stylusTitle: 'Biz (1)', combTitle: 'Tarak (2)', wideTitle: 'Tekne genişliğinde geniş tarak (5)', sprinkleTitle: 'Fırçayla serpme (3)', dropTitle: 'Damla (4)', lineTitle: 'Boya yüklü bizle çizgi: saplar ve yapraklar (6)',
+    palTitle: 'Paleti değiştir (P)', replay: 'İzle', replayTitle: 'Bir ebrunun yapılışını izle', clear: 'Temizle', clearTitle: 'Temiz tekne (C)', save: 'Kaydet', saveTitle: 'Kâğıdı kaldır, PNG olarak kaydet (S)',
+    anyColour: 'Her harekette yeni bir renk',
+    hintStylus: 'Renklerin içinden sürükleyerek onları döndür',
+    hintComb: 'Tarağı tekne boyunca yavaşça çek',
+    hintWide: 'Geniş tarağı teknenin bir ucundan öbür ucuna bir kez, yavaşça çek',
+    hintSprinkle: 'Boya serpmek için dokun ya da sürükle',
+    hintLine: 'Boyadan bir çizgi çekmek için sürükle: bir sap, bir yaprak',
+    hintDrop: 'Boya damlatmak için dokun · yayılması için basılı tut',
+    replaying: name => name + ' yapılıyor · devralmak için tekneye dokun',
+    finished: 'Bitti · şimdi sen dene', over: 'Sıra sende',
+    fresh: 'Temiz bir tekne. Biraz renk serp, sonra biz ile döndür', saved: 'Kâğıt kaldırıldı · ebru.png olarak kaydedildi',
+  },
 };
+// the browser's language until one is chosen; the choice is kept from then on
+let lang = (() => {
+  try { const v = localStorage.getItem('ebru.lang'); if (STR[v]) return v; } catch (e) {}
+  for (const l of navigator.languages || [navigator.language || 'en']) { const v = String(l).slice(0, 2).toLowerCase(); if (STR[v]) return v; }
+  return 'en';
+})();
+const T = k => STR[lang][k];
+const hintFor = t => T('hint' + t[0].toUpperCase() + t.slice(1));
+const aboutOf = d => lang === 'tr' ? d.aboutTr : d.about;
+function applyLang() {
+  document.documentElement.lang = lang; document.title = T('docTitle');
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = T(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = T(el.dataset.i18nTitle);
+  const other = lang === 'tr' ? 'en' : 'tr', b = $('#lang');      // the button offers the other language, in that language
+  b.textContent = other.toUpperCase(); b.title = (other === 'tr' ? 'Türkçe' : 'English') + ' (L)'; b.lang = other;
+  $('#menu').querySelectorAll('.item').forEach((b, i) => { b.lastChild.textContent = aboutOf(REPLAYS[i]); });
+  buildSwatches();
+}
+function setLang(l) {
+  lang = l; try { localStorage.setItem('ebru.lang', l); } catch (e) {}
+  applyLang(); say(hintFor(tool));
+}
 let hintTimer = 0;
 function say(text, ms = 2600) { hint.textContent = text; hint.classList.add('on'); clearTimeout(hintTimer); hintTimer = setTimeout(() => hint.classList.remove('on'), ms); }
 function setTool(t, quiet) {
   tool = t;
   for (const b of document.querySelectorAll('#tools button')) b.classList.toggle('on', b.dataset.tool === t);
   $('#swatches').style.opacity = $('#pal').style.opacity = (t === 'stylus' || t === 'comb' || t === 'wide') ? 0.45 : 1;
-  if (!quiet) say(HINTS[t]);
+  if (!quiet) say(hintFor(t));
 }
 function buildSwatches() {
   const box = $('#swatches'); box.innerHTML = '';
@@ -1440,7 +1482,7 @@ function buildSwatches() {
     b.onclick = () => { colorIdx = i; buildSwatches(); if (tool === 'stylus' || tool === 'comb' || tool === 'wide') setTool('drop'); };
     box.appendChild(b);
   };
-  add(-1, 'conic-gradient(' + c.concat(c[0]).join(',') + ')', 'A new colour for every gesture');
+  add(-1, 'conic-gradient(' + c.concat(c[0]).join(',') + ')', T('anyColour'));
   c.forEach((h, i) => add(i, h, h));
   $('#pal').textContent = PALETTES[palIdx].name;
 }
@@ -1452,12 +1494,12 @@ function clearTray(quiet) {
   pointers.clear();
   for (let i = 0; i < 5; i++) bump(rnd(0, W), rnd(0, H), 30, rnd(-0.6, 0.6), true);
   if (quiet === true) return;
-  setTool('sprinkle', true); say('A fresh tray. Sprinkle some colour, then swirl it');
+  setTool('sprinkle', true); say(T('fresh'));
 }
 function save() {
   render(0, 0);
   view.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ebru.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png');
-  say('Print lifted · saved as ebru.png');
+  say(T('saved'));
 }
 for (const b of document.querySelectorAll('#tools button')) b.onclick = () => setTool(b.dataset.tool);
 $('#pal').onclick = () => { palIdx = (palIdx + 1) % PALETTES.length; if (colorIdx >= PALETTES[palIdx].c.length) colorIdx = -1; buildSwatches(); };
@@ -1465,23 +1507,24 @@ $('#clear').onclick = () => clearTray();
 const menu = $('#menu');
 REPLAYS.forEach((d, i) => {
   const b = document.createElement('button'); b.className = 'item';
-  b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = d.name; b.lastChild.textContent = d.about;
+  b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = d.name; b.lastChild.textContent = aboutOf(d);
   b.onclick = () => { menu.classList.remove('on'); startReplay(i); };
   menu.appendChild(b);
 });
 $('#replay').onclick = e => { e.stopPropagation(); menu.classList.toggle('on'); };
 addEventListener('pointerdown', e => { if (!menu.contains(e.target) && !e.target.closest('#replay')) menu.classList.remove('on'); }); $('#save').onclick = save;
+$('#lang').onclick = () => setLang(lang === 'tr' ? 'en' : 'tr');
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase(), t = { 1: 'stylus', 2: 'comb', 3: 'sprinkle', 4: 'drop', 5: 'wide', 6: 'line' }[k];
-  if (t) setTool(t); else if (k === 'c') clearTray(); else if (k === 'escape') { menu.classList.remove('on'); stopReplay('Over to you'); } else if (k === 's') save(); else if (k === 'p') $('#pal').click();
+  if (t) setTool(t); else if (k === 'c') clearTray(); else if (k === 'escape') { menu.classList.remove('on'); stopReplay(T('over')); } else if (k === 's') save(); else if (k === 'p') $('#pal').click(); else if (k === 'l') $('#lang').click();
 });
 addEventListener('resize', resize);
 view.addEventListener('webglcontextlost', e => { e.preventDefault(); glLost = true; });           // the browser took the GPU away: wait, then build everything again
 view.addEventListener('webglcontextrestored', () => { glLost = false; initGL(); paintDirty = restDirty = true; });
 
-initGL(); resize(); buildSwatches(); setTool('stylus', true); layGround();
-setTimeout(() => { if (!touched) say(HINTS.stylus, 6000); }, 2600);
+initGL(); resize(); applyLang(); setTool('stylus', true); layGround();
+setTimeout(() => { if (!touched) say(hintFor('stylus'), 6000); }, 2600);
 requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
 </script>
 </body>
