@@ -1149,40 +1149,26 @@ const REPLAYS = [
     ...Array.from({ length: 14 }, (_, i) => pass(i)),
     ...[0, 1, 2].map(i => ({ t: 'stylus', w: 13, speed: 420, pts: wobble(curve(y => [190 + i * 310 + Math.sin(y / 95 + i) * 60, y], i % 2 ? 650 : -30, i % 2 ? -30 : 650, 30), 5, i + 9) })),
   ] },
-  { name: 'Karanfil', about: 'A carnation on a pale combed ground: five passes of the stylus, the wide comb drawn once down the tray, eight red, pink and cream drops one inside another drawn in from the rim into fringed petals, a green calyx, stem, bud and long arching leaves', aboutTr: 'Açık renkli taraklı zeminde bir karanfil: bizle beş geçiş, geniş tarak tekne boyunca bir kez aşağı çekilir, iç içe sekiz kırmızı, pembe ve krem damla kenarından içeri çekilerek saçaklı taç yapraklara dönüşür; yeşil bir çanak, sap, tomurcuk ve uzun, kavisli yapraklar', palette: 6, seed: 4, ground: true, steps: [
-    ...Array.from({ length: 5 }, (_, i) => pass(i * 2.8)),
-    { t: 'wide', speed: 260, pts: curve(u => [500 + 38 * Math.sin(u * 7.85), -70 + 770 * u], 0, 1, 30) },
-    ...[[41, 1], [33, 2], [36, 1], [28, 2], [33, 1], [25, 3], [30, 1], [16, 2]].map(([r, color]) => ({ t: 'drop', at: [500, 162], r, color })),
-    { t: 'stylus', w: 8, speed: 210, pts: line(407, 235, 470, 245, 6) },
-    { t: 'stylus', w: 8, speed: 229, pts: line(593, 236, 529, 246, 6) },
-    { t: 'stylus', w: 8, speed: 220, pts: line(389, 177, 474, 233, 6) },
-    { t: 'stylus', w: 8, speed: 196, pts: line(612, 179, 524, 235, 6) },
-    { t: 'stylus', w: 8, speed: 192, pts: line(397, 99, 482, 223, 6) },
-    { t: 'stylus', w: 8, speed: 214, pts: line(604, 99, 515, 228, 6) },
-    { t: 'stylus', w: 8, speed: 230, pts: line(453, 49, 492, 218, 6) },
-    { t: 'stylus', w: 8, speed: 216, pts: line(545, 48, 506, 224, 6) },
-    { t: 'stylus', w: 3.4, speed: 190, pts: line(408, 210, 444, 225, 6) },
-    { t: 'stylus', w: 3.4, speed: 209, pts: line(391, 136, 420, 166, 6) },
-    { t: 'stylus', w: 3.4, speed: 200, pts: line(394, 124, 417, 151, 6) },
-    { t: 'stylus', w: 3.4, speed: 176, pts: line(430, 69, 445, 108, 6) },
-    { t: 'stylus', w: 3.4, speed: 172, pts: line(450, 56, 460, 95, 6) },
-    { t: 'stylus', w: 3.4, speed: 194, pts: line(476, 47, 480, 82, 6) },
-    { t: 'stylus', w: 3.4, speed: 210, pts: line(499, 44, 499, 87, 6) },
-    { t: 'stylus', w: 3.4, speed: 196, pts: line(525, 47, 520, 84, 6) },
-    { t: 'stylus', w: 3.4, speed: 173, pts: line(555, 59, 545, 94, 6) },
-    { t: 'stylus', w: 3.4, speed: 175, pts: line(569, 68, 554, 108, 6) },
-    { t: 'stylus', w: 3.4, speed: 198, pts: line(606, 123, 583, 151, 6) },
-    { t: 'stylus', w: 3.4, speed: 210, pts: line(609, 138, 581, 166, 6) },
-    { t: 'stylus', w: 3.4, speed: 192, pts: line(593, 209, 555, 226, 6) },
-    { t: 'drop', at: [500, 270], r: 20, color: 0 },
-    { t: 'stylus', w: 7, speed: 160, pts: line(500, 264, 501, 332, 7) },
-    { t: 'trail', color: 0, a: 0.95, pts: curve(u => [500 + 16 * Math.sin(u * 3.1416), 300 + 262 * u], 0, 1, 24), r: u => (1.4 + 1.8 * u * u) * (1 + 0.1 * Math.sin(u * 31)) },
-    { t: 'trail', color: 0, a: 0.95, pts: curve(u => [500 - 95 * Math.pow(u, 1.5) - 12 * Math.sin(u * 3.1416), 562 - 215 * u], 0, 1, 20), r: u => 2.0 - 0.8 * u },
-    { t: 'drop', at: [402, 338], r: 15, color: 0 },
-    { t: 'drop', at: [395, 326], r: 9, color: 1 },
-    { t: 'stylus', w: 6, speed: 170, pts: line(406, 346, 382, 298, 5) },
-    ...leaf(-0.10, 236, -1.0, 9), ...leaf(0.08, 246, 0.85, 9), ...leaf(-0.34, 196, -1.35, 8), ...leaf(0.3, 204, 1.3, 8.5), ...leaf(0.02, 216, 0.3, 5.5), ...leaf(-0.22, 150, -1.7, 6), ...leaf(0.22, 142, 1.8, 5.5),
-  ] },
+  { name: 'Karanfil', about: 'A carnation on a pale combed ground: five passes of the stylus, the wide comb drawn once down the tray, eight red, pink and cream drops one inside another drawn in from the rim into fringed petals, a green calyx, stem, bud and long arching leaves', aboutTr: 'Açık renkli taraklı zeminde bir karanfil: bizle beş geçiş, geniş tarak tekne boyunca bir kez aşağı çekilir, iç içe sekiz kırmızı, pembe ve krem damla kenarından içeri çekilerek saçaklı taç yapraklara dönüşür; yeşil bir çanak, sap, tomurcuk ve uzun, kavisli yapraklar', palette: 6, seed: 4, ground: true, steps: (() => {
+    const S = [], H = [470, 105], K = 0.8, T = -0.6, FOOT = [505, 562], GREEN = { color: 0, light: -14 };
+    const hp = (x, y) => [H[0] + K * (x * Math.cos(T) - y * Math.sin(T)), H[1] + K * (x * Math.sin(T) + y * Math.cos(T))];
+    const stroke = (needle, a, b, k = 1) => S.push({ t: 'stylus', needle, speed: 300, rest: 0.08, pts: line(a[0], a[1], a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, 6) });
+    const taper = (f, passes) => { for (const [needle, k] of passes) S.push({ t: 'stylus', needle, speed: 300, rest: 0.1, pts: curve(f, 0, k, 10) }); };
+    for (let i = 0; i < 5; i++) S.push(pass(i * 2.8));
+    S.push({ t: 'wide', speed: 260, pts: curve(u => [500 + 38 * Math.sin(u * 7.85), -70 + 770 * u], 0, 1, 30) });
+    for (const [r, color, light] of [[40, 1, -20], [30, 2, 0], [34, 1, -10], [26, 2, 6], [30, 1, -20], [22, 1, 0]]) S.push({ t: 'drop', at: H, r: r * K, color, light });
+    const B = hp(0, 72);
+    for (const s of [-1, 1]) for (const [x, y, n, k] of [[112, 85, 34, 0.7], [118, 40, 22, 0.45]]) stroke(n * K, hp(s * x, y), B, k);
+    for (const [n, k] of [[20, 0.5], [10, 1]]) stroke(n * K, hp(0, 20), hp(0, 95), k);
+    for (let i = 0; i < 9; i++) { const a = -Math.PI * (0.06 + 0.88 * i / 8); for (const [n, k] of [[9, 0.3], [4, 0.5]]) stroke(n * K, hp(100 * Math.cos(a), 100 * Math.sin(a)), B, k); }
+    for (const [tx, ty, cx, cy, r] of [[-125, 430, -15, 400, 11], [140, 400, 20, 370, 12], [-95, 330, -5, 340, 11], [120, 290, 15, 310, 12], [-40, 270, -5, 390, 9], [60, 250, 5, 370, 10]]) { const f = bez(FOOT, [500 + cx, cy], [500 + tx, ty]);
+      S.push({ t: 'drop', at: f(0.5), r, ...GREEN });
+      taper(v => f(0.5 + 0.5 * v), [[12, 0.45], [7, 0.8], [4, 1], [2, 1.1]]); taper(v => f(0.5 - 0.5 * v), [[12, 0.6], [6, 1]]); }
+    S.push({ t: 'trail', color: 0, a: 0.95, pts: curve(bez(hp(0, 82), hp(0, 330), FOOT), 0, 1, 24), r: u => 2.2 + 0.8 * u });
+    S.push({ t: 'drop', at: hp(0, 82), r: 17, ...GREEN }); taper(u => hp(0, 82 + 75 * u), [[10, 0.5], [6, 1]]);
+    { const f = bez([415, 322], [455, 360], [499, 500]); S.push({ t: 'trail', color: 0, a: 0.95, pts: curve(f, 0, 1, 16), r: u => 2 }); S.push({ t: 'drop', at: f(0), r: 13, ...GREEN }); taper(u => f(0.16 * u), [[9, 0.5], [5, 1]]); S.push({ t: 'drop', at: [402, 312], r: 9, color: 1, light: -10 }); taper(u => [402 - 20 * u, 312 - 18 * u], [[6, 0.6], [3, 1]]); }
+    return S;
+  })() },
   { name: 'Karanfiller', about: 'A spray of carnations on a pale stone ground: four fringed heads, orange, pink, crimson and plum, each a fan of fine lines of paint laid with a loaded stylus, ruffled by drawing the rim in between the petals and then fringed dark; green calyxes, a bud, thin arching stems and long blades of grass swept together at the foot', aboutTr: 'Açık renkli battal zeminde bir demet karanfil: turuncu, pembe, kızıl ve mürdüm dört saçaklı çiçek; her biri boya yüklü bizle çekilmiş ince çizgilerden bir yelpaze, taç yaprakların arasından kenarı içeri çekilerek kıvrılmış, sonra koyu renkle saçaklanmış; yeşil çanaklar, bir tomurcuk, ince kavisli saplar ve dipte bir araya toplanan uzun otlar', palette: 9, seed: 31, ground: true, steps: (() => {
     const T = ([x, y]) => [500 + (x - 347) * 0.57, 310 + (y - 512) * 0.57], L = 40;
     const heads = [[[270, 282], -56, [[4, -6], [4, 7], [5, 4], [4, -14]], { cal: 146, tips: { color: 1, light: 10 }, rim: 0.88 }, [338, 560], 0.3], [[437, 279], 46, [1, 2, [3, -10]], { cal: -150 }, [364, 560], 0.3],
@@ -1513,7 +1499,14 @@ REPLAYS.forEach((d, i) => {
   b.onclick = () => { menu.classList.remove('on'); startReplay(i); };
   menu.appendChild(b);
 });
-$('#replay').onclick = e => { e.stopPropagation(); menu.classList.toggle('on'); };
+function placeMenu() {      // the list opens right above the Replay button, kept inside the window
+  const r = $('#replay').getBoundingClientRect(), w = menu.offsetWidth;
+  menu.style.margin = 0; menu.style.right = 'auto';
+  menu.style.left = clamp(r.left + r.width / 2 - w / 2, 12, Math.max(12, innerWidth - w - 12)) + 'px';
+  menu.style.bottom = innerHeight - r.top + 10 + 'px';
+  menu.style.maxHeight = Math.max(120, r.top - 22) + 'px';
+}
+$('#replay').onclick = e => { e.stopPropagation(); if (menu.classList.toggle('on')) placeMenu(); };
 addEventListener('pointerdown', e => { if (!menu.contains(e.target) && !e.target.closest('#replay')) menu.classList.remove('on'); }); $('#save').onclick = save;
 $('#lang').onclick = () => setLang(lang === 'tr' ? 'en' : 'tr');
 addEventListener('keydown', e => {
@@ -1522,6 +1515,7 @@ addEventListener('keydown', e => {
   if (t) setTool(t); else if (k === 'c') clearTray(); else if (k === 'escape') { menu.classList.remove('on'); stopReplay(T('over')); } else if (k === 's') save(); else if (k === 'p') $('#pal').click(); else if (k === 'l') $('#lang').click();
 });
 addEventListener('resize', resize);
+addEventListener('resize', () => { if (menu.classList.contains('on')) placeMenu(); });
 view.addEventListener('webglcontextlost', e => { e.preventDefault(); glLost = true; });           // the browser took the GPU away: wait, then build everything again
 view.addEventListener('webglcontextrestored', () => { glLost = false; initGL(); paintDirty = restDirty = true; });
 
