@@ -974,6 +974,14 @@ function needleDrag(qx, qy, path, R) {
     qx = rx; qy = ry;
   }
 }
+// where a needle stroke can first move the picture's own paint (not the ground): it starts at the first point with paint within reach; null if it never comes near any.
+// Only the start is cut: further on the needle may be bringing its paint along with it.
+function wetSpan(pts, reach) {
+  const r2 = reach * reach, wet = ([x, y]) => { for (const p of polys) { if (!p.fig || x < p.minx - reach || x > p.maxx + reach || y < p.miny - reach || y > p.maxy + reach) continue;
+    for (let v = 0; v < p.n; v++) { const dx = p.x[v] - x, dy = p.y[v] - y; if (dx * dx + dy * dy < r2) return true; } } return false; };
+  let i = 0; while (i < pts.length && !wet(pts[i])) i++;
+  return i === pts.length ? null : pts.slice(Math.max(0, i - 1));
+}
 function inPaint(x, y) {
   for (let q = polys.length - 1; q >= 0; q--) {
     const p = polys[q];
@@ -1155,12 +1163,13 @@ const REPLAYS = [
     for (const [tx, ty, cx, cy, r] of [[-135, 455, -70, 395, 10], [140, 410, 60, 350, 10], [-95, 330, -5, 340, 10], [120, 290, 15, 310, 11], [-40, 255, -5, 390, 9], [58, 215, 5, 360, 10]]) { const f = bez(FOOT, [500 + cx, cy], [500 + tx, ty]);
       S.push({ t: 'drop', at: f(0.5), r, ...GREEN });
       taper(v => f(0.5 + 0.5 * v), [[12, 0.45], [7, 0.8], [4, 1], [2, 1.1]]); taper(v => f(0.5 - 0.5 * v), [[12, 0.6], [6, 1]]); }
-    S.push({ t: 'trail', color: 0, a: 0.95, pts: curve(bez(hp(0, 72), hp(0, 330), FOOT), 0, 1, 24), r: u => 1.3 + 0.5 * u });   // the stem, after the leaves so their drops don't bend it
-    S.push({ t: 'drop', at: hp(0, 72), r: 14, ...GREEN }); taper(u => hp(0, 72 + 75 * u), [[12, 0.5], [7, 1]]);                   // the calyx
-    { const f = bez([415, 322], [455, 360], [499, 500]);                                                                         // the bud on its own stalk
-      S.push({ t: 'trail', color: 0, a: 0.95, pts: curve(f, 0, 1, 16), r: u => 2 });
+    // the calyx first, then the stem from inside it along the same line, so the calyx's drop can't push the stem aside
+    S.push({ t: 'drop', at: hp(0, 72), r: 14, ...GREEN }); taper(u => hp(0, 72 + 75 * u), [[12, 0.5], [7, 1]]);
+    S.push({ t: 'trail', color: 0, a: 0.95, pts: curve(bez(hp(0, 105), hp(0, 260), [FOOT[0], FOOT[1] - 120], FOOT), 0, 1, 24), r: u => 1.3 + 0.5 * u });
+    { const f = bez([415, 322], [455, 360], [499, 500]);                                                                         // the bud: its green cup and red tip, then its own stalk from inside the cup
       S.push({ t: 'drop', at: f(0), r: 13, ...GREEN }); taper(u => f(0.16 * u), [[9, 0.5], [5, 1]]);
-      S.push({ t: 'drop', at: [402, 312], r: 9, color: 1, light: -10 }); taper(u => [402 - 20 * u, 312 - 18 * u], [[6, 0.6], [3, 1]]); }
+      S.push({ t: 'drop', at: [402, 312], r: 9, color: 1, light: -10 }); taper(u => [402 - 20 * u, 312 - 18 * u], [[6, 0.6], [3, 1]]);
+      S.push({ t: 'trail', color: 0, a: 0.95, pts: curve(f, 0.1, 1, 16), r: u => 2 }); }
     return S;
   })() },
   { name: 'Karanfiller', about: 'A spray of carnations on a pale stone ground: four fringed heads, orange, pink, crimson and plum, each a fan of fine lines of paint laid with a loaded stylus, ruffled by drawing the rim in between the petals and then fringed dark; green calyxes, a bud, thin arching stems and long blades of grass swept together at the foot', aboutTr: 'Açık renkli battal zeminde bir demet karanfil: turuncu, pembe, kızıl ve mürdüm dört saçaklı çiçek; her biri boya yüklü bizle çekilmiş ince çizgilerden bir yelpaze, taç yaprakların arasından kenarı içeri çekilerek kıvrılmış, sonra koyu renkle saçaklanmış; yeşil çanaklar, bir tomurcuk, ince kavisli saplar ve dipte bir araya toplanan uzun otlar', palette: 9, seed: 31, ground: true, steps: (() => {
@@ -1344,10 +1353,11 @@ function stepReplay(dt) {
   if (!st) return stopReplay(T('finished'));
   if (st.color !== undefined) { colorIdx = st.color; buildSwatches(); }
   if (st.t === 'wait') r.wait = st.s;
-  else if (st.t === 'trail') { { let col = shade(PALETTES[palIdx].c[st.color], 0.15); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeTrail(st.pts.map(q => r.map(q)), u => st.r(u) * r.s, col, st.a || 1, st.push !== false); } r.settle = false; r.wait = st.quick ? 0 : 0.45; if (st.quick && (r.burst = (r.burst || 0) + 1) % 5) return stepReplay(0); }      // fine lines go down five to a frame
-  else if (st.t === 'drop') { const [x, y] = r.map(st.at); let col = shade(PALETTES[palIdx].c[st.color], st.quick ? 0 : 0.3); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeDrop(x, y, st.r * r.s, col); r.settle = !st.quick; r.wait = st.bead ? 0 : st.quick ? 0.05 : 0.12; if (st.bead && (r.burst = (r.burst || 0) + 1) % 12) return stepReplay(0); }      // a row of specks goes down twelve to a frame
+  else if (st.t === 'trail') { { let col = shade(PALETTES[palIdx].c[st.color], 0.15); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeTrail(st.pts.map(q => r.map(q)), u => st.r(u) * r.s, col, st.a || 1, st.push !== false); polys[polys.length - 1].fig = true; } r.settle = false; r.wait = st.quick ? 0 : 0.45; if (st.quick && (r.burst = (r.burst || 0) + 1) % 5) return stepReplay(0); }      // fine lines go down five to a frame
+  else if (st.t === 'drop') { const [x, y] = r.map(st.at); let col = shade(PALETTES[palIdx].c[st.color], st.quick ? 0 : 0.3); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeDrop(x, y, st.r * r.s, col).poly.fig = true; r.settle = !st.quick; r.wait = st.bead ? 0 : st.quick ? 0.05 : 0.12; if (st.bead && (r.burst = (r.burst || 0) + 1) % 12) return stepReplay(0); }      // a row of specks goes down twelve to a frame
   else {
     setTool(st.t, true); stylusR = st.w || 26; stylusNeedle = (st.needle || 0) * r.s; stylusGain = st.gain || 0.9; stylusWake = !st.fine; r.pts = chaikin(chaikin(st.pts.map(r.map))); r.speed = (st.speed || 520) * r.s; r.k = 1;
+    if (stylusNeedle) { r.pts = wetSpan(r.pts, 2.2 * stylusNeedle); if (!r.pts) { r.wait = 0; return; } }      // the needle goes in where the paint is: no stroke through bare water
     press('replay', r.pts[0][0], r.pts[0][1]);
     cur.style.transform = 'translate(' + r.pts[0][0] + 'px,' + r.pts[0][1] + 'px)'; cur.style.opacity = 1;
   }
