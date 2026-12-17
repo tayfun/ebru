@@ -131,7 +131,7 @@ function nextColor() {
 /* ---------- paint polygons ---------- */
 let polys = [], growing = [], totalVerts = 0, paintDirty = true, paintArea = 0;
 function makeDrop(x, y, r, color, alpha = rnd(0.88, 1)) {
-  const r0 = Math.min(r, 2), n = 12, cap = 64;
+  const r0 = r <= 7 ? r : Math.min(r, 2), n = 12, cap = 64;      // a speck is laid at its full size at once: spreading it over many frames costs far more than it shows
   const p = { x: new Float32Array(cap), y: new Float32Array(cap), n, color, hsl: (color.match(/[\d.]+/g) || [0, 0, 50]).map(Number), base: alpha, thick: -1, a0: 0, lw: 0, dirty: true, grow: 1,
               minx: x - r0, miny: y - r0, maxx: x + r0, maxy: y + r0 };
   applyDrop(x, y, r0 * r0, r * r, null);
@@ -1279,7 +1279,7 @@ function stepReplay(dt) {
   if (!st) return stopReplay('Finished · now try it yourself');
   if (st.color !== undefined) { colorIdx = st.color; buildSwatches(); }
   if (st.t === 'wait') r.wait = st.s;
-  else if (st.t === 'trail') { { let col = shade(PALETTES[palIdx].c[st.color], 0.15); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeTrail(st.pts.map(q => r.map(q)), u => st.r(u) * r.s, col, st.a || 1, st.push !== false); } r.settle = false; r.wait = st.quick ? 0 : 0.45; }
+  else if (st.t === 'trail') { { let col = shade(PALETTES[palIdx].c[st.color], 0.15); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeTrail(st.pts.map(q => r.map(q)), u => st.r(u) * r.s, col, st.a || 1, st.push !== false); } r.settle = false; r.wait = st.quick ? 0 : 0.45; if (st.quick && (r.burst = (r.burst || 0) + 1) % 5) return stepReplay(0); }      // fine lines go down five to a frame
   else if (st.t === 'drop') { const [x, y] = r.map(st.at); let col = shade(PALETTES[palIdx].c[st.color], st.quick ? 0 : 0.3); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeDrop(x, y, st.r * r.s, col); r.settle = !st.quick; r.wait = st.quick ? 0.05 : 0.12; }
   else {
     setTool(st.t, true); stylusR = st.w || 26; r.pts = chaikin(chaikin(st.pts.map(r.map))); r.speed = (st.speed || 520) * r.s; r.k = 1;
