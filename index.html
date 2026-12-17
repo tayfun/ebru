@@ -1117,21 +1117,24 @@ const REPLAYS = [
     { t: 'stylus', pts: wobble(curve(a => [510 + Math.cos(a) * (48 + a * 14), 305 + Math.sin(a) * (40 + a * 11)], 0, 7, 28), 4, 3) },
     { t: 'stylus', pts: wobble(line(120, 320, 900, 335, 30), 6, 4) },
   ] },
-  { name: 'Lale', about: 'A tulip: three drops, drawn out with the stylus', palette: 1, seed: 3, ground: false, steps: [
-    { t: 'drop', at: [500, 585], r: 30, color: 0 },
-    { t: 'stylus', w: 24, pts: line(500, 585, 500, 400), speed: 240 },
-    { t: 'stylus', w: 24, pts: line(500, 445, 500, 262), speed: 240 },
-    { t: 'drop', at: [484, 552], r: 27, color: 0 },
-    { t: 'stylus', w: 24, pts: curve(u => [480 - 72 * u, 550 - 115 * u + 20 * u * u], 0, 1, 12), speed: 240 },
-    { t: 'drop', at: [516, 552], r: 27, color: 0 },
-    { t: 'stylus', w: 24, pts: curve(u => [520 + 72 * u, 550 - 115 * u + 20 * u * u], 0, 1, 12), speed: 240 },
-    { t: 'drop', at: [500, 225], r: 62, color: 1 },
-    { t: 'drop', at: [500, 240], r: 26, color: 2 },
-    { t: 'stylus', w: 24, pts: line(500, 178, 500, 128), speed: 220 },
-    { t: 'stylus', w: 24, pts: line(462, 190, 440, 140), speed: 220 },
-    { t: 'stylus', w: 24, pts: line(538, 190, 560, 140), speed: 220 },
-    { t: 'stylus', w: 24, pts: line(500, 285, 500, 388), speed: 220 },
-  ] },
+  { name: 'Lale', about: 'A tulip on a pale blue ground: a green drop drawn up into a stem, four more drawn out into hooked leaves that meet at the foot, and a red drop whose shoulders are drawn up into two pointed petals', palette: 3, seed: 3, ground: true, steps: (() => {
+    // Every shape is pulled out of a round drop with the needle, as at the tray.
+    // A point is drawn out in passes along one path, a broad needle first and finer ones further, so it tapers: passes = [needle, how far along the path]
+    const S = [], FOOT = 590, GREEN = { color: 0, light: -22 }, RED = { color: 1, light: -18 };
+    const taper = (f, passes) => { for (const [needle, k] of passes) S.push({ t: 'stylus', needle, speed: 300, rest: 0.1, pts: curve(f, 0, k, 10) }); };
+    // the stem: one green drop, drawn up into a long wedge and down to the foot
+    S.push({ t: 'drop', at: [500, 440], r: 24, ...GREEN });
+    taper(u => [500, 440 - 312 * u], [[24, 0.25], [14, 0.6], [6, 1]]); taper(u => [500, 440 + (FOOT - 440) * u], [[14, 0.6], [7, 1]]);
+    // the leaves, the lower pair and then the upper: a drop for each, set halfway along it, drawn up and out to a hooked point and down to the foot.  [tip x, tip y, bend x, bend y, drop]
+    for (const [tx, ty, cx, cy, r] of [[125, 395, 40, 385, 20], [105, 268, 24, 262, 17]]) for (const s of [-1, 1]) { const f = bez([500, FOOT], [500 + s * cx, cy], [500 + s * tx, ty]);
+      S.push({ t: 'drop', at: f(0.5), r, ...GREEN });
+      taper(v => f(0.5 + 0.5 * v), [[20, 0.45], [12, 0.8], [6, 1], [3, 1.12]]); taper(v => f(0.5 - 0.5 * v), [[20, 0.6], [10, 1]]); }
+    // the flower: one red drop on the end of the stem, drawn down to a point, its two shoulders drawn up into pointed petals, and the needle run down between them
+    S.push({ t: 'drop', at: [500, 136], r: 29, ...RED }); taper(u => [500, 136 + 34 * u], [[14, 0.6], [7, 1]]);
+    for (const s of [-1, 1]) taper(bez([500 + s * 17, 127.3], [500 + s * 29, 89], [500 + s * 11, 42]), [[22, 0.55], [12, 0.88], [6, 1], [3, 1.15]]);
+    taper(u => [500, 32 + 44 * u], [[3, 1]]);
+    return S;
+  })() },
   { name: 'Taraklı', about: 'Gel-git, then the comb drawn once down the tray through the lines', palette: 0, seed: 21, ground: true, steps: [
     ...Array.from({ length: 12 }, (_, i) => pass(i * 1.17)),
     ...[0, 1, 2, 3].map(i => ({ t: 'comb', speed: 300, pts: line(120 + i * 253, -70, 124 + i * 253, 700, 16) })),
