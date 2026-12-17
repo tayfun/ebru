@@ -171,10 +171,11 @@ function makeTrail(pts, rf, color, alpha = 1, push = true) {
 // push everything away from (cx,cy) as a drop there gains area da (in r² units)
 // Only the near field is done here, vertex by vertex; beyond reach() the (smooth) push is applied through the coarse grid in confine().
 const reach = total => 60 + 3.5 * Math.sqrt(total);
-function applyDrop(cx, cy, da, total, self) {
+function applyDrop(cx, cy, da, total, self, later) {
   const cut = reach(total), cut2 = cut * cut, in2 = cut2 * 0.36, iw = 1 / (cut2 - in2);
   if (restLive) restDrop(cx, cy, da, cut, self ? self.total - self.pending : 0);
-  for (let q = 0; q < polys.length; q++) {
+  if (later) { batX.push(cx); batY.push(cy); batA.push(da); batC.push(cut); }
+  else for (let q = 0; q < polys.length; q++) {
     const p = polys[q];
     const ex = cx < p.minx ? p.minx - cx : cx > p.maxx ? cx - p.maxx : 0;
     const ey = cy < p.miny ? p.miny - cy : cy > p.maxy ? cy - p.maxy : 0;
@@ -197,6 +198,47 @@ function applyDrop(cx, cy, da, total, self) {
     if (d2 > in2) { const t = (cut2 - d2) * iw; m *= t * t * (3 - 2 * t); }
     g.x += dx * m; g.y += dy * m;
   }
+}
+// Many drops spreading in one frame: testing every drop against every shape is what made a stone ground slow to lay.
+// The drops of the frame are kept in a grid of cells instead, and each shape is pushed only by the drops whose reach
+// touches its cells, in the order they were released, so the result is the same as pushing them one after another.
+const batX = [], batY = [], batA = [], batC = [], BCELL = 48; let batCells = [], batMark = new Int32Array(0), batPick = new Int32Array(0), batStamp = 0;
+function flushDrops() {
+  const n = batX.length; if (!n) return;
+  const x0 = -BLEED - BCELL, y0 = -BLEED - BCELL, gx = Math.ceil((W + 2 * BLEED) / BCELL) + 2, gy = Math.ceil((H + 2 * BLEED) / BCELL) + 2;
+  const ci = v => v < 0 ? 0 : v >= gx ? gx - 1 : v, cj = v => v < 0 ? 0 : v >= gy ? gy - 1 : v;
+  if (batCells.length !== gx * gy) batCells = Array.from({ length: gx * gy }, () => []);
+  for (const c of batCells) c.length = 0;
+  if (batMark.length < n) { batMark = new Int32Array(n * 2); batPick = new Int32Array(n * 2); batStamp = 0; }
+  for (let k = 0; k < n; k++) {
+    const c = batC[k], i0 = ci(Math.floor((batX[k] - c - x0) / BCELL)), i1 = ci(Math.floor((batX[k] + c - x0) / BCELL)), j0 = cj(Math.floor((batY[k] - c - y0) / BCELL)), j1 = cj(Math.floor((batY[k] + c - y0) / BCELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) batCells[i + j * gx].push(k);
+  }
+  for (let q = 0; q < polys.length; q++) {
+    const p = polys[q], i0 = ci(Math.floor((p.minx - x0) / BCELL)), i1 = ci(Math.floor((p.maxx - x0) / BCELL)), j0 = cj(Math.floor((p.miny - y0) / BCELL)), j1 = cj(Math.floor((p.maxy - y0) / BCELL));
+    let m = 0, list = batPick;
+    if (i0 === i1 && j0 === j1) { const c = batCells[i0 + j0 * gx]; m = c.length; for (let k = 0; k < m; k++) list[k] = c[k]; }
+    else if ((i1 - i0 + 1) * (j1 - j0 + 1) > 40) { m = n; for (let k = 0; k < n; k++) list[k] = k; }
+    else { batStamp++;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const k of batCells[i + j * gx]) if (batMark[k] !== batStamp) { batMark[k] = batStamp; list[m++] = k; }
+      list.subarray(0, m).sort(); }
+    const x = p.x, y = p.y, nv = p.n;
+    for (let s = 0; s < m; s++) {
+      const k = list[s], cx = batX[k], cy = batY[k], da = batA[k], cut2 = batC[k] * batC[k], in2 = cut2 * 0.36, iw = 1 / (cut2 - in2);
+      const ex = cx < p.minx ? p.minx - cx : cx > p.maxx ? cx - p.maxx : 0;
+      const ey = cy < p.miny ? p.miny - cy : cy > p.maxy ? cy - p.maxy : 0;
+      if (ex * ex + ey * ey > cut2) continue;
+      for (let i = 0; i < nv; i++) {
+        const dx = x[i] - cx, dy = y[i] - cy, d2 = dx * dx + dy * dy;
+        if (d2 >= cut2) continue;
+        let mm = Math.sqrt(1 + da / (d2 + 1e-6)) - 1;
+        if (d2 > in2) { const t = (cut2 - d2) * iw; mm *= t * t * (3 - 2 * t); }
+        x[i] += dx * mm; y[i] += dy * mm;
+      }
+      p.dirty = true;
+    }
+  }
+  batX.length = batY.length = batA.length = batC.length = 0;
 }
 // The tray is finite. A spreading drop cannot push paint through the walls, so once the surface is crowded
 // the paint already there has to give way. The exact marbling map handles the drop itself; this adds the smooth
@@ -282,9 +324,10 @@ function growDrops(dt) {
     let da = g.pending * (1 - Math.exp(-dt / g.tau));
     if (g.pending - da < 0.4 && !g.held) da = g.pending;
     g.pending -= da; sum += da;
-    if (da > 0) { farX.push(g.x); farY.push(g.y); farA.push(da); farT.push(g.total); if (g.x > -BLEED && g.x < W + BLEED && g.y > -BLEED && g.y < H + BLEED) { srcX.push(g.x); srcY.push(g.y); srcA.push(da); } applyDrop(g.x, g.y, da, g.total, g); }
+    if (da > 0) { farX.push(g.x); farY.push(g.y); farA.push(da); farT.push(g.total); if (g.x > -BLEED && g.x < W + BLEED && g.y > -BLEED && g.y < H + BLEED) { srcX.push(g.x); srcY.push(g.y); srcA.push(da); } applyDrop(g.x, g.y, da, g.total, g, true); }
     if (g.pending <= 0 && !g.held) { g.poly.grow = 0; growing.splice(i, 1); }
   }
+  flushDrops();
   if (sum > 0) {
     const A = (W + 2 * BLEED) * (H + 2 * BLEED), c = clamp((paintArea / A - 0.5) / 0.42, 0, 1), f = c * c * (3 - 2 * c);
     paintArea = Math.min(A, paintArea + Math.PI * sum * (1 - f));
