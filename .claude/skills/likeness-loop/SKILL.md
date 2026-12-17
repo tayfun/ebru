@@ -19,6 +19,8 @@ The tool drives this app's globals (`REPLAYS`, `startReplay`, `replay`, `render`
 6. **Render fast.** The default skips drawing during the replay and cuts pauses once the water is still (about 25 s for a full painting, against 60 s). Use `--faithful` and `--dsf 2` only for the last check before reporting.
 7. **Stop at a plateau.** After each round run `record --champion X --challengers ... --winner Y`. When it prints STOP (champion unbeaten for 3 rounds), stop iterating and tell the user the plateau and its likely cause.
 
+8. **No empty needle strokes.** `render --part "<steps>" --pre .claude/skills/likeness-loop/probe.js` adds a `probe` list to the JSON, one entry per needle stroke: `wet` is how much of its length ran through paint and `firstWet` how far it went first. A stroke that never meets paint is a needle moved through bare water, which the user sees and objects to.
+
 ## One round
 
 ```

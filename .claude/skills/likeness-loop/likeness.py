@@ -44,7 +44,7 @@ def render_one(a):
         tsim = time.time() - t0
         pg.evaluate('__fast(false); __pump(%d)' % (3 if fast else 90))
         data = pg.evaluate("(()=>{render(0,0);return view.toDataURL('image/png')})()")
-        info = pg.evaluate("({W,H,polys:polys.length,verts:totalVerts,ground:null})")
+        info = pg.evaluate("({W,H,polys:polys.length,verts:totalVerts,ground:null,probe:(typeof __probe!=='undefined'?__probe:null)})")
         s = 0.9 * min(info['W'] / 1000, info['H'] / 620)
         b.close()
     open(a.out, 'wb').write(base64.b64decode(data.split(',')[1]))
@@ -55,7 +55,7 @@ def render_one(a):
         (X0, Y0), (X1, Y1) = mp(x0, y0), mp(x1, y1)
         Image.open(a.out).crop((int(X0), int(Y0), int(X1), int(Y1))).save(a.out)
     if a.fit or a.trim: fit(a.out, a.out, a.fit, a.trim)
-    print(json.dumps({'out': a.out, 'ok': done, 'frames': frames, 'sim_s': round(tsim, 1), 'total_s': round(time.time() - t00, 1), 'polys': info['polys'], 'errors': logs[:5]}), flush=True)
+    print(json.dumps({'out': a.out, 'ok': done, 'frames': frames, 'sim_s': round(tsim, 1), 'total_s': round(time.time() - t00, 1), 'polys': info['polys'], 'errors': logs[:5], **({'probe': info['probe']} if info.get('probe') is not None else {})}), flush=True)
     return 0 if done and not logs else 1
 
 def fit(src, dst, ref=None, trim=0.0, box=None):
