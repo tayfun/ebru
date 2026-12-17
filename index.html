@@ -111,6 +111,7 @@ const PALETTES = [
   { name: 'Gelincik',  speck: [4, 3, 5, 4, 3], flat: 0.22, c: ['#11261a', '#b9140f', '#191715', '#eef0e3', '#b9c2a2', '#87926c', '#d9b63c'], ground: [[3, .2], [5, .42, .6], [4, .8, .62], [4, .7, .5], [5, .1, .35], [4, .5, .45]] },
   { name: 'Buket',     speck: [10, 8, 9, 10, 3], flat: 0.08, c: ['#08100a', '#5c0a1c', '#d9508a', '#f8dbe2', '#d2581c', '#f4b650', '#520a36', '#a83a78', '#e2c5ac', '#dbbda3', '#eddcc8'], ground: [[10, .3], [8, .6, .7], [9, .6, .5], [8, .5, .35], [9, .4, .25], [10, .1, .08], [8, .3, .15]] },
   { name: 'Karanfil',  speck: [4, 3, 4, 3, 4], flat: 0.35, c: ['#0e5536', '#dc2320', '#f4aebb', '#a6c1ea', '#a2bee9', '#99b5e2', '#2b2380', '#eceaf6', '#efcd2c', '#3a2a12'], ground: [[3, .8], [4, .5, .9], [5, .45, .8], [3, .3, .6], [4, .25, .5]] },
+  { name: 'Zeytin',    speck: [5, 3, 4, 5, 3], flat: 0.3, c: ['#0a0c08', '#7d0208', '#e06676', '#c8b25a', '#bba64f', '#f4ead0', '#2a0306'], ground: [[5, 0.22], [3, .8, 0.45], [4, .6, 0.405], [3, .45, 0.45], [4, .3, 0.36000000000000004]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1266,6 +1267,45 @@ const REPLAYS = [
     ...holly(bez([494, 594], [424, 572], [404, 474]), 24, 6), ...holly(bez([506, 594], [576, 572], [596, 468]), 24, 6),
     ...holly(bez([497, 592], [466, 520], [450, 396]), 14, 6), ...holly(bez([503, 592], [534, 520], [550, 400]), 14, 6),
   ]) },
+  { name: 'Gül', about: 'A red rose and a rosebud on an olive stone ground veined with cream: two dark red drops side by side for the outer petals, red and pink ones inside, folded into petals with the needle and wound into a heart; sepals drawn out under each; dark green stems laid as rows of drops joined into one line by the needle, and broad pointed leaves with a midrib', aboutTr: 'Krem damarlı zeytin yeşili battal zeminde bir kırmızı gül ve bir gonca: dış taç yapraklar için yan yana iki koyu kırmızı damla, içlerine kırmızı ve pembe damlalar; bizle taç yapraklara katlanır, ortası sarılır; altlarından çanak yaprakları çekilir; koyu yeşil saplar, bizle tek çizgiye çekilen sıra sıra damlalardan; orta damarlı geniş sivri yapraklar', palette: 11, seed: 9, ground: true, steps: (() => {
+    const T = ([x, y]) => [500 + (x - 198.5) * 1.033, 310 + (y - 300) * 1.033];
+    const B = (a, b, c, d) => bez3(T(a), T(b), T(c), T(d)), lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+    const G = { color: 0, light: 0 }, S = [];
+    const needle = (n, pts, speed = 300) => S.push({ t: 'stylus', needle: n, speed, rest: 0.1, pts });
+    // a rose: two dark red drops side by side for the outer petals, red ones inside them, a pink lip and the heart; the needle draws
+    // the lower corners in towards the foot, folds the front petals with three bowed strokes and winds the heart
+    const rose = (c, R, deg, sep, corner = 0.4) => { const p = T(c), a = deg * Math.PI / 180, ax = [Math.sin(a), -Math.cos(a)], at = (k, s = 0) => [p[0] + ax[0] * k * R - ax[1] * s * R, p[1] + ax[1] * k * R + ax[0] * s * R];
+      const arc = (n, k0, s0, k1, s1, bow, sp = 200) => needle(n, curve(u => at(k0 + (k1 - k0) * u + bow * Math.sin(Math.PI * u), s0 + (s1 - s0) * u), 0, 1, 16), sp);
+      for (const [k, s, r, color, light] of [[0.05, -sep, 0.72, 6, 0], [0.05, sep, 0.72, 6, 0], [0, -sep * 0.9, 0.6, 1, -4], [0, sep * 0.9, 0.6, 1, -4], [-0.45, -0.3, 0.55, 2, 0], [0.1, 0.05, 0.5, 1, 0], [0.5, 0, 0.4, 6, 0], [0.2, 0.08, 0.32, 6, 0], [0.22, 0.1, 0.18, 1, 0]]) S.push({ t: 'drop', at: at(k, s), r: r * R, color, light });
+      for (const s of [-1, 1]) arc(R * 0.45, -1.35, s * 1.45, -1.35 + corner, s * (1.45 - corner), 0);
+      arc(R * 0.25, -0.7, 0, -1.3, 0, 0);
+      for (const [k, w, dip] of [[0.05, 0.85, 0.35], [-0.3, 0.7, 0.3], [0.4, 0.6, 0.2], [-0.6, 0.55, 0.2], [0.25, 1.0, 0.25]]) needle(R * 0.1, curve(u => at(k - dip * Math.sin(Math.PI * u), -w + 2 * w * u), 0, 1, 18), 200);
+      needle(R * 0.06, curve(u => { const t = 1.2 + u * 1.2 * 6.283, rr = R * (0.04 + 0.35 * u); const q = at(0.35, 0.05); return [q[0] + rr * Math.cos(t), q[1] + rr * Math.sin(t) * 0.7]; }, 0, 1, 30), 180);
+    };
+    // a stem: a row of drops along f, then the needle drawn along them, which joins them into one smooth line
+    const stem = (f, r, n = 2.2 * r) => { let len = 0; for (let i = 0; i < 30; i++) { const a = f(i / 30), b = f((i + 1) / 30); len += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+      for (let u = 0; u <= 1.0001; u += 1.1 * r / len) S.push({ t: 'drop', bead: true, quick: true, at: f(u), r, ...G });
+      if (len > 8 * r) { S.push({ t: 'wait', s: 0.2 }); needle(n, curve(f, 0, 1, 30)); } };     // a short stalk is joined already: the needle would have nothing to do
+    // a leaf: a dark drop with a paler one inside towards the tip, drawn out to the point, the base drawn round into two lobes, and a midrib
+    const leaf = (c, tip, r) => { const p = T(c), q = T(tip);
+      S.push({ t: 'drop', at: p, r, ...G }, { t: 'drop', at: lerp(p, q, 0.15), r: r * 0.5, color: 0, light: 0 + 9 });
+      needle(r * 0.64, curve(u => lerp(p, q, u), 0, 0.8, 10)); needle(r * 0.23, curve(u => lerp(p, q, u), 0.7, 1.12, 10)); };
+    // a sepal: a little drop under the bloom drawn out to a point
+    const sepal = (c, bend, tip, r = 2.4) => { const f = B(c, bend, bend, tip); S.push({ t: 'drop', at: f(0), r, ...G }); needle(2.5 * r, curve(f, 0, 1, 12)); };
+    rose([252, 192], 46, 5, 0.45); rose([78, 268], 27, -25, 0.45 * 0.55, 0.15);
+    S.push({ t: 'wait', s: 0.6 });
+    // the leaves first, then the stems and stalks, so no leaf's drop pushes a stalk away from it
+    for (const [c, tip] of [[[92, 362], [70, 392]], [[160, 316], [183, 289]], [[146, 412], [130, 446]], [[262, 340], [263, 312]], [[318, 357], [350, 350]], [[276, 422], [290, 452]]]) leaf(c, [c[0] + (tip[0] - c[0]) * 1.08, c[1] + (tip[1] - c[1]) * 1.08], 25);
+    stem(B([231, 238], [214, 330], [208, 430], [283, 560]), 4);
+    stem(B([90, 287], [108, 335], [168, 372], [214, 418]), 4 * 0.7);
+    stem(B([222, 420], [240, 395], [258, 372], [290, 363]), 4 * 0.6);
+    for (const [a, b] of [[[118, 340], [92, 362]], [[147, 345], [160, 316]], [[177, 390], [146, 412]], [[262, 372], [262, 340]], [[287, 364], [318, 357]], [[258, 392], [276, 422]]]) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), e = [a[0] + (b[0] - a[0]) * (1 - 15 / l), a[1] + (b[1] - a[1]) * (1 - 15 / l)]; stem(B(a, a, e, e), 4 * 0.55); }
+    S.push({ t: 'wait', s: 0.5 });
+    // the sepals: each a little drop at the foot of the bloom drawn out along a curve, two hugging the bloom, the rest hanging down
+    for (const [c, bend, tip] of [[[228, 240], [195, 226], [172, 196]], [[234, 240], [290, 236], [322, 226]], [[226, 240], [205, 255], [188, 262]], [[238, 240], [262, 252], [278, 270]], [[232, 241], [234, 258], [236, 272]]]) sepal(c, bend, tip);
+    for (const [c, bend, tip] of [[[88, 288], [80, 298], [76, 312]], [[91, 287], [106, 288], [120, 288]]]) sepal(c, bend, tip, 2.2);
+    return S;
+  })() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [95 + (3 + a * 3.6) * Math.cos(a + 0), 80 + (3 + a * 3.6) * Math.sin(a + 0)], 12.6, 0, 44) },
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [257 + (3 + a * 3.6) * Math.cos(a + 1), 80 + (3 + a * 3.6) * Math.sin(a + 1)], 12.6, 0, 44) },
