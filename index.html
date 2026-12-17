@@ -107,6 +107,7 @@ const PALETTES = [
   { name: 'Çini',      speck: [3, 4, 2, 3, 4], c: ['#234d44', '#a81c28', '#e8a2a6', '#efe2c8', '#8da3bf', '#2f416b'], ground: [[3, .7], [4, .5, .8], [3, .5, .6], [4, .3, .55], [3, .3, .5], [2, .1, .45]] },
   { name: 'Günbatımı', speck: [4, 2, 1, 4, 3], c: ['#a03a68', '#e07340', '#eeb441', '#266a72', '#f9dfbd', '#44233f'], ground: [[5, .6], [3, .4, .7], [2, .7], [1, .9], [0, 1.0]] },
   { name: 'Gelincik',  speck: [4, 3, 5, 4, 3], flat: 0.22, c: ['#11261a', '#b9140f', '#191715', '#eef0e3', '#b9c2a2', '#87926c', '#d9b63c'], ground: [[3, .2], [5, .42, .6], [4, .8, .62], [4, .7, .5], [5, .1, .35], [4, .5, .45]] },
+  { name: 'Buket',     speck: [10, 8, 9, 10, 3], flat: 0.08, c: ['#08100a', '#5c0a1c', '#d9508a', '#f8dbe2', '#d2581c', '#f4b650', '#520a36', '#a83a78', '#e2c5ac', '#dbbda3', '#eddcc8'], ground: [[10, .3], [8, .6, .7], [9, .6, .5], [8, .5, .35], [9, .4, .25], [10, .1, .08], [8, .3, .15]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 function hexHsl(h) {
@@ -1006,6 +1007,40 @@ const petals = (cx, cy, r, dx, dy, deg = 0, color = 1) => { const c = Math.cos(d
   return [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([a, b]) => ({ t: 'drop', at: [cx + a * dx * c - b * dy * s, cy + a * dx * s + b * dy * c], r, color })); };
 const flick = (cx, cy, r0, r1, degs, w, speed = 220) => degs.map(d => { const a = d * Math.PI / 180; return { t: 'stylus', w, speed, pts: line(cx + r0 * Math.cos(a), cy + r0 * Math.sin(a), cx + r1 * Math.cos(a), cy + r1 * Math.sin(a), 6) }; });
 const pass = (i => { const y0 = 12 + i * 46 + 5 * Math.sin(i * 2.4 + 1), tilt = 12 * Math.sin(i * 1.7), bow = 9 * Math.cos(i * 0.9 + 2); const pts = curve(u => [-130 + 1260 * u, y0 + tilt * (u - 0.5) + bow * Math.sin(u * 3.1416) + 5 * Math.sin(u * 9 + i)], 0, 1, 34); return { t: 'stylus', w: 13 + 2 * Math.sin(i * 3.3), speed: 480 + 70 * Math.sin(i * 1.3), pts: wobble(i % 2 ? pts.reverse() : pts, 3, i) }; });
+// a carnation seen from the side. A fan of fine lines of paint is laid from the foot of the flower with a loaded stylus: dark ones side by side for the petals, rosy ones inside them and pale ones nearest the foot.
+// The stylus is then drawn in from the rim between the petals, which ruffles the fan and feathers the lines, and last the rim is fringed with short dark strokes. A green calyx carries it.
+// p = the foot of the fan, deg = the way it opens (0 up, clockwise), L = how long the petals are, paints = [dark, mid, pale, fringe], o.cal = the way the calyx points
+const fanAt = (p, deg, R) => (d, k) => [p[0] + Math.sin((deg + d) * Math.PI / 180) * k * R, p[1] - Math.cos((deg + d) * Math.PI / 180) * k * R];
+const carnation = (p, deg, L, paints, ph = 0, o = {}) => {
+  const from = fanAt(p, deg, L), out = [], [dark, mid, pale, fringe] = paints.map(c => Array.isArray(c) ? { color: c[0], light: c[1] } : { color: c });
+  const ray = (ang, k0, k1, r, paint, more, amp = 0, fq = 0, phs = 0) => { const a = (deg + ang) * Math.PI / 180, sx = Math.sin(a), sy = -Math.cos(a);
+    out.push({ t: 'trail', quick: true, push: false, r, pts: curve(u => { const k = (k0 + (k1 - k0) * u) * L, w = amp * L * Math.sin(u * fq + phs) * Math.sin(Math.PI * u); return [p[0] + sx * k - sy * w, p[1] + sy * k + sx * w]; }, 0, 1, amp ? 12 : 5), ...paint, ...more }); };
+  const wig = (i, q) => Math.sin(i * 2.3 + ph + q), W = 94, P = 32;
+  const len = (d, dip) => (1 - dip + dip * Math.pow(Math.abs(Math.cos(Math.PI * d / P)), 0.55)) * (1 - 0.1 * Math.pow(Math.abs(d) / W, 2) - 0.2 * Math.max(0, Math.min(1, (Math.abs(d) - 72) / 14))) * (1 + 0.03 * Math.sin(d * 0.21 + ph));
+  for (let d = -W, i = 0; d <= W + 0.01; d += 5.5, i++) ray(d, 0.04, len(d, 0.22), u => 0.3 + 0.07 * L * Math.pow(Math.sin(Math.PI * Math.pow(u, 2.3)), 0.6), dark, { push: i % 4 === 0 });
+  for (let d = -W + 2.75, i = 0; d <= W - 2.7; d += 5.5, i++) ray(d + wig(i, 1), 0.14, len(d, 0.22) * (0.84 + 0.03 * wig(i, 2)), u => 0.2 + 0.03 * L * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.9)), 0.7), mid, { a: 0.95 }, 0.03, 11, wig(i, 3) * 3);
+  for (let d = -W + 5.5, i = 0; d <= W - 5.4; d += 5.5, i++) { ray(d + wig(i, 4), 0.27, len(d, 0.22) * (0.62 + 0.17 * wig(i, 5)), u => 0.18 + 0.014 * L * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.3)), 0.8), pale, { a: 0.95 }, 0.04, 11, wig(i, 6) * 3);
+    if (i % 2) ray(d + 2.75 + 0.5 * wig(i, 7), 0.08, 0.72, u => 0.15 + 0.008 * L * Math.sin(Math.PI * u), dark, {}, 0.014, 9, wig(i, 8) * 3); }
+  for (let d = -W + 8; d <= W - 7.9; d += 16) ray(d, 0, 0.3, u => 0.3 + 0.05 * L * Math.sin(Math.PI * Math.pow(u, 0.7)), dark);
+  for (const [d, k0, k1] of [[-80, 1.0, 0.72], [80, 1.0, 0.72], [-64, 0.66, 0.98], [64, 0.66, 0.98], [-48, 1.1, 0.76], [48, 1.1, 0.76], [-32, 0.66, 1.0], [32, 0.66, 1.0], [-16, 1.1, 0.76], [16, 1.1, 0.76], [0, 0.66, 1.0]]) { const a = from(d, k0), b = from(d, k1); out.push({ t: 'stylus', w: 5, speed: 170, pts: line(a[0], a[1], b[0], b[1], 5) }); }
+  out.push({ t: 'wait', s: 0.7 });
+  for (let d = -W - 2, i = 0; d <= W + 2.01; d += 2.4, i++) { const e = len(d, 0.3);
+    ray(d + 0.6 * wig(i, 9), e * (o.rim || 0.82), e * (1.01 + 0.012 * wig(i, 10)), u => 0.15 + 0.03 * L * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 0.5), o.tips && Math.abs(d) > 50 ? o.tips : fringe || dark);
+    if (i % 2) ray(d + 1.6, e * 0.8, e * 0.95, u => 0.12 + 0.16 * Math.sin(Math.PI * u), mid, { a: 0.45 });
+    if (i % 2 === 0 && Math.abs(d) < W - 4) ray(d + wig(i, 11), 0.3, e * (0.72 + 0.08 * wig(i, 12)), u => 0.12 + 0.006 * L * Math.sin(Math.PI * u), pale, { a: 0.8 }, 0.03, 11, wig(i, 13) * 3);
+    if (i % 5 === 1) ray(d + 2 * wig(i, 14), e, e * (1.13 + 0.06 * wig(i, 15)), u => 0.1 + 0.18 * (1 - u), o.tips && Math.abs(d) > 50 ? o.tips : fringe || dark); }
+  return out;
+};
+// the calyx: a slim green cup at the foot of the fan with two sepal tips, laid once the water is still again.  cal = the way it points (0 up, clockwise)
+const calyx = (p, deg, L, cal) => { const from = fanAt(p, deg, L), a = cal * Math.PI / 180, c = k => [p[0] + Math.sin(a) * k * L, p[1] - Math.cos(a) * k * L];
+  return [...[-1, 1].map(s => ({ t: 'trail', quick: true, push: false, color: 0, pts: line(...c(0.1), ...from(s * 70, 0.15), 4), r: u => 0.2 + 0.025 * L * (1 - u) })),
+    { t: 'trail', color: 0, pts: line(...c(-0.08), ...c(0.52), 10), r: u => 0.8 + 0.1 * L * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.2)), 0.8) + 0.05 * L * Math.pow(1 - u, 3) * Math.min(1, u * 6) },
+    { t: 'trail', quick: true, push: false, color: 0, light: 8, a: 0.4, pts: line(...c(0.04), ...c(0.36), 6), r: u => 0.2 + 0.015 * L * Math.sin(Math.PI * u) }]; };
+// a long blade of grass: one dark lance of paint drawn out to a needle at both ends, with a paler midrib
+const grass = (f, r, ph = 0) => { const prof = u => Math.pow(Math.sin(Math.PI * Math.pow(u, 1.4)), 1.4);
+  return [{ t: 'trail', color: 0, push: false, quick: true, pts: curve(f, 0, 1, 40), r: u => 0.4 + r * prof(u) },
+    { t: 'trail', color: 0, a: 0.6, light: 12, push: false, quick: true, pts: curve(f, 0.22, 0.92, 28), r: u => 0.2 + r * 0.2 * Math.sin(Math.PI * u) }]; };
+const bez3 = (a, b, c, d) => u => { const v = 1 - u, k = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u]; return [a[0] * k[0] + b[0] * k[1] + c[0] * k[2] + d[0] * k[3], a[1] * k[0] + b[1] * k[1] + c[1] * k[2] + d[1] * k[3]]; };
 const REPLAYS = [
   { name: 'Dalga', about: 'A wave, a spiral and a lazy zigzag through a stone ground', palette: 0, seed: 7, ground: true, steps: [
     { t: 'stylus', pts: wobble(curve(x => [x, 168 + Math.sin(x / 76) * 52], 120, 900, 28), 8, 1) },
@@ -1078,6 +1113,25 @@ const REPLAYS = [
     { t: 'stylus', w: 6, speed: 170, pts: line(406, 346, 382, 298, 5) },
     ...leaf(-0.10, 236, -1.0, 9), ...leaf(0.08, 246, 0.85, 9), ...leaf(-0.34, 196, -1.35, 8), ...leaf(0.3, 204, 1.3, 8.5), ...leaf(0.02, 216, 0.3, 5.5), ...leaf(-0.22, 150, -1.7, 6), ...leaf(0.22, 142, 1.8, 5.5),
   ] },
+  { name: 'Karanfiller', about: 'A spray of carnations on a pale stone ground: four fringed heads, orange, pink, crimson and plum, each a fan of fine lines of paint laid with a loaded stylus, ruffled by drawing the rim in between the petals and then fringed dark; green calyxes, a bud, thin arching stems and long blades of grass swept together at the foot', palette: 9, seed: 31, ground: true, steps: (() => {
+    const T = ([x, y]) => [500 + (x - 347) * 0.57, 310 + (y - 512) * 0.57], L = 40;
+    const heads = [[[270, 282], -56, [[4, -6], [4, 7], [5, 4], [4, -14]], { cal: 146, tips: { color: 1, light: 10 }, rim: 0.88 }, [338, 560], 0.3], [[437, 279], 46, [1, 2, [3, -10]], { cal: -150 }, [364, 560], 0.3],
+      [[240, 464], -80, [[1, -3], [2, -8], [3, -8]], { cal: 127 }, [304, 690], 0.3], [[476, 469], 80, [6, 7, [3, -6]], { cal: -127 }, [398, 710], 0.3]];
+    const stem = (e, ax, b, c1, k) => { const D = Math.hypot(b[0] - e[0], b[1] - e[1]); return { t: 'trail', color: 0, push: false, pts: curve(bez3(b, c1, [e[0] + ax[0] * D * k, e[1] + ax[1] * D * k], e), 0, 1, 36), r: u => 0.35 + 0.7 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.45)), 0.8) + 0.4 * u }; };
+    const tips = [[[352, 600], [296, 398], 3.0], [[352, 600], [440, 385], 3.1], [[368, 610], [446, 510], 3.1], [[384, 690], [466, 612], 2.7], [[338, 620], [264, 524], 3.0], [[342, 680], [288, 572], 2.8], [[339, 750], [274, 652], 2.7],
+      [[342, 650], [324, 470], 2.6], [[362, 640], [394, 480], 2.8], [[354, 680], [352, 440], 2.5], [[376, 700], [452, 640], 2.6], [[372, 680], [420, 560], 2.6], [[346, 690], [314, 440], 2.4], [[366, 640], [412, 500], 2.5], [[336, 720], [300, 610], 2.3], [[360, 620], [420, 420], 2.5]];
+    return [
+      ...heads.flatMap(([p, deg, paints, o], i) => carnation(T(p), deg, L, paints, i * 1.9, o)),
+      { t: 'wait', s: 0.8 },
+      ...heads.flatMap(([p, deg, , o]) => calyx(T(p), deg, L, o.cal)),
+      ...[[220, 598], [222, 606], [226, 592]].map((q, i) => ({ t: 'trail', quick: true, push: false, color: i === 1 ? 4 : 2, pts: line(...T([244, 606]), ...T(q), 4), r: u => 0.25 + 1.3 * Math.pow(1 - u, 1.3) })),
+      { t: 'trail', color: 0, pts: line(...T([236, 603]), ...T([272, 615]), 8), r: u => 0.9 + 5.6 * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.2)), 0.7) },
+      ...tips.flatMap(([c, d, r], i) => grass(bez3(T([262 + (i * 7 % 15), 913 - (i * 7 % 15) * 0.2]), T([356, 910 - i % 3]), T(c), T(d)), r, i * 1.3)),
+      stem(T([271, 615]), [0.82, 0.57], T([346, 800]), T([336, 720]), 0.28),
+      ...heads.map(([p, , , o, c1, k], i) => { const a = o.cal * Math.PI / 180, ax = [Math.sin(a), -Math.cos(a)], q = T(p); return stem([q[0] + ax[0] * 0.49 * L, q[1] + ax[1] * 0.49 * L], ax, T([[340, 358, 345, 354][i], 800]), T(c1), k); }),
+      
+    ];
+  })() },
   { name: 'Çiçek', about: 'A simple flower on a pale combed ground: five drops one inside another, ten strokes drawn in towards the middle, and a last drop for its heart', palette: 5, seed: 17, ground: true, steps: [
     ...Array.from({ length: 8 }, (_, i) => pass(i * 1.75)),
     ...[0, 1, 2, 3].map(i => ({ t: 'comb', speed: 300, pts: line(120 + i * 253, -70, 124 + i * 253, 700, 16) })),
@@ -1225,7 +1279,7 @@ function stepReplay(dt) {
   if (!st) return stopReplay('Finished · now try it yourself');
   if (st.color !== undefined) { colorIdx = st.color; buildSwatches(); }
   if (st.t === 'wait') r.wait = st.s;
-  else if (st.t === 'trail') { { let col = shade(PALETTES[palIdx].c[st.color], 0.15); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeTrail(st.pts.map(q => r.map(q)), u => st.r(u) * r.s, col, st.a || 1, st.push !== false); } r.settle = false; r.wait = 0.45; }
+  else if (st.t === 'trail') { { let col = shade(PALETTES[palIdx].c[st.color], 0.15); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeTrail(st.pts.map(q => r.map(q)), u => st.r(u) * r.s, col, st.a || 1, st.push !== false); } r.settle = false; r.wait = st.quick ? 0 : 0.45; }
   else if (st.t === 'drop') { const [x, y] = r.map(st.at); let col = shade(PALETTES[palIdx].c[st.color], st.quick ? 0 : 0.3); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeDrop(x, y, st.r * r.s, col); r.settle = !st.quick; r.wait = st.quick ? 0.05 : 0.12; }
   else {
     setTool(st.t, true); stylusR = st.w || 26; r.pts = chaikin(chaikin(st.pts.map(r.map))); r.speed = (st.speed || 520) * r.s; r.k = 1;
