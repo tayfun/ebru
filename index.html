@@ -86,7 +86,7 @@ const view = $('#view'), tray = $('#tray'), hint = $('#hint');
 const gl = view.getContext('webgl2', { antialias: false, alpha: false });
 const v2d = gl ? null : view.getContext('2d');
 const paint = document.createElement('canvas');
-const ctx = paint.getContext('2d');
+const ctx = paint.getContext('2d', { willReadFrequently: true });   // rasterise the paint on the CPU: huge paths stall GPU canvases badly
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 let seed = (Date.now() ^ 0x9e3779b9) >>> 0;
 function rand() { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
@@ -106,6 +106,7 @@ const PALETTES = [
   { name: 'Gül',       speck: [3, 4, 5, 3, 2], c: ['#3d6a4b', '#a5222e', '#e8989f', '#eed8c2', '#d68d8c', '#9bb18a'], ground: [[3, .7], [4, .45, .8], [5, .45, .8], [3, .5, .6], [4, .2, .5], [5, .14, .5], [0, .045, .4]] },
   { name: 'Çini',      speck: [3, 4, 2, 3, 4], c: ['#234d44', '#a81c28', '#e8a2a6', '#efe2c8', '#8da3bf', '#2f416b'], ground: [[3, .7], [4, .5, .8], [3, .5, .6], [4, .3, .55], [3, .3, .5], [2, .1, .45]] },
   { name: 'Günbatımı', speck: [4, 2, 1, 4, 3], c: ['#a03a68', '#e07340', '#eeb441', '#266a72', '#f9dfbd', '#44233f'], ground: [[5, .6], [3, .4, .7], [2, .7], [1, .9], [0, 1.0]] },
+  { name: 'Gelincik',  speck: [4, 3, 5, 4, 3], flat: 0.22, c: ['#11261a', '#b9140f', '#191715', '#eef0e3', '#b9c2a2', '#87926c', '#d9b63c'], ground: [[3, .2], [5, .42, .6], [4, .8, .62], [4, .7, .5], [5, .1, .35], [4, .5, .45]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 function hexHsl(h) {
@@ -199,13 +200,13 @@ function applyDrop(cx, cy, da, total, self) {
 // The tray is finite. A spreading drop cannot push paint through the walls, so once the surface is crowded
 // the paint already there has to give way. The exact marbling map handles the drop itself; this adds the smooth
 // correction (uniform compression plus a harmonic field that cancels the flow through the walls), solved on a coarse grid.
-let mnx = 0, mny = 0, mhx = 1, mhy = 1, PSI, CU, CV, GL_, GR_, GT_, GB_;
+let mnx = 0, mny = 0, mhx = 1, mhy = 1, PSI, CU, CV, ACU, ACV, kfAcc = 0, confPending = 0, GL_, GR_, GT_, GB_;
 const srcX = [], srcY = [], srcA = [], srcT = [], farX = [], farY = [], farA = [], farT = [], BLEED = 16;
 function initConfine() {
   const h = Math.max(10, Math.sqrt(W * H / 6000));
   mnx = Math.ceil((W + 2 * BLEED) / h); mny = Math.ceil((H + 2 * BLEED) / h); mhx = (W + 2 * BLEED) / mnx; mhy = (H + 2 * BLEED) / mny;
   const n = (mnx + 2) * (mny + 2);
-  PSI = new Float32Array(n); CU = new Float32Array(n); CV = new Float32Array(n);
+  PSI = new Float32Array(n); CU = new Float32Array(n); CV = new Float32Array(n); ACU = new Float32Array(n); ACV = new Float32Array(n); kfAcc = 0; confPending = 0;
   GL_ = new Float32Array(mny + 2); GR_ = new Float32Array(mny + 2); GT_ = new Float32Array(mnx + 2); GB_ = new Float32Array(mnx + 2);
 }
 function confine(f) {
@@ -247,7 +248,15 @@ function confine(f) {
     }
     CU[q] = u; CV[q] = v;
   }
-  const cx = W / 2, cy = H / 2, ihx = 1 / mhx, ihy = 1 / mhy, kf = k * f;
+  for (let q = 0; q < CU.length; q++) { ACU[q] += CU[q]; ACV[q] += CV[q]; }
+  kfAcc += k * f;
+  if (++confPending >= 3) flushConfine();
+}
+// The far-field push is small and smooth, so it is gathered for a few frames and then given to every vertex at once.
+function flushConfine() {
+  if (!confPending) return;
+  const X0 = -BLEED, Y0 = -BLEED, sw = mnx + 2, CU = ACU, CV = ACV;
+  const cx = W / 2, cy = H / 2, ihx = 1 / mhx, ihy = 1 / mhy, kf = kfAcc;
   const move = (arrx, arry, n) => {
     for (let i = 0; i < n; i++) {
       const x = arrx[i], y = arry[i];
@@ -263,6 +272,7 @@ function confine(f) {
   for (let q = 0; q < polys.length; q++) { const p = polys[q]; move(p.x, p.y, p.n); p.dirty = true; }
   const one = [0], two = [0];
   for (const g of growing) { one[0] = g.x; two[0] = g.y; move(one, two, 1); g.x = one[0]; g.y = two[0]; }
+  ACU.fill(0); ACV.fill(0); kfAcc = 0; confPending = 0;
 }
 function growDrops(dt) {
   let sum = 0; srcX.length = srcY.length = srcA.length = farX.length = farY.length = farA.length = farT.length = 0;
@@ -278,7 +288,7 @@ function growDrops(dt) {
     const A = (W + 2 * BLEED) * (H + 2 * BLEED), c = clamp((paintArea / A - 0.5) / 0.42, 0, 1), f = c * c * (3 - 2 * c);
     paintArea = Math.min(A, paintArea + Math.PI * sum * (1 - f));
     confine(f);
-  }
+  } else flushConfine();
 }
 let sx = new Float32Array(8192), sy = new Float32Array(8192);
 function resample(p, maxL, minL) {
@@ -451,18 +461,25 @@ function vel(x, y) {
   vv = V[k] * a + V[k + 1] * b + V[k + nx] * c + V[k + nx + 1] * d;
 }
 function carry(dt) {
-  const sub = clamp(Math.ceil(maxSpeed * dt / (cs * 0.75)), 1, 5), h = dt / sub;
+  const lim = cs * 0.75 / dt, lim2 = lim * lim, eps2 = 4e-6 / (dt * dt);      // one sub-step per three quarters of a cell; under 0.002 px a frame counts as still
   for (let q = 0; q < polys.length; q++) {
     const p = polys[q];
     if (p.maxx < ax0 || p.minx > ax1 || p.maxy < ay0 || p.miny > ay1) continue;
-    const x = p.x, y = p.y, n = p.n;
+    const x = p.x, y = p.y, n = p.n; let moved = false;
     for (let i = 0; i < n; i++) {
       let px = x[i], py = y[i];
       if (px < ax0 || px > ax1 || py < ay0 || py > ay1) continue;
-      for (let s = 0; s < sub; s++) { vel(px, py); vel(px + vu * h * 0.5, py + vv * h * 0.5); px += vu * h; py += vv * h; }
-      x[i] = px; y[i] = py;
+      vel(px, py);
+      const s2 = vu * vu + vv * vv;
+      if (s2 < eps2) continue;
+      if (s2 <= lim2) { vel(px + vu * dt * 0.5, py + vv * dt * 0.5); px += vu * dt; py += vv * dt; }
+      else {
+        const sub = Math.min(5, Math.ceil(Math.sqrt(s2) / lim)), h = dt / sub;
+        for (let s = 0; s < sub; s++) { if (s) vel(px, py); vel(px + vu * h * 0.5, py + vv * h * 0.5); px += vu * h; py += vv * h; }
+      }
+      x[i] = px; y[i] = py; moved = true;
     }
-    p.dirty = true;
+    if (moved) p.dirty = true;
   }
   for (const g of growing) { vel(g.x, g.y); g.x += vu * dt; g.y += vv * dt; }
 }
@@ -509,7 +526,7 @@ function waveStep() {
 let prog, uni = {}, texPaint, texWave;
 const FRAG = `#version 300 es
 precision highp float;
-uniform sampler2D uPaint, uWave, uRest;
+uniform sampler2D uPaint, uWave, uRest, uNoise, uBk0, uBk1;
 uniform vec3 uFl;
 uniform vec3 uSpk[5];
 uniform vec2 uRes, uCss, uTexel;
@@ -517,16 +534,16 @@ uniform vec4 uMap;
 uniform float uTime, uLive, uLod;
 out vec4 o;
 float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
-float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+// value noise read from a small table of random numbers: one filtered lookup instead of four hashes (it is asked for some seventy times a pixel)
+float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return textureLod(uNoise, (i+f+.5)*(1./256.), 0.).r; }
 // distance (in cells) to the edge of the nearest sprinkled dot; id tells the dots apart
 float spk(vec2 rc, float sd, float dens, float rmax, out float id){
   vec2 ic = floor(rc), fc = fract(rc); float best = 9.; id = 0.;
   for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++){
-    vec2 g = vec2(float(i),float(j)), c = ic+g+sd; float h = hash(c);
-    if (h > dens) continue;
-    float d = length(g + vec2(hash(c+17.3), hash(c+41.7)) - fc) - rmax*(.22+.78*pow(hash(c+7.9),2.2));
-    if (d < best) { best = d; id = h/dens; }
+    vec2 g = vec2(float(i),float(j)); vec4 h = texelFetch(uNoise, ivec2(mod(ic+g+sd, 256.)), 0);     // four random numbers for this cell: is there a dot, where, how big
+    if (h.x > dens) continue;
+    float d = length(g + h.yz - fc) - rmax*(.22+.78*pow(h.w,2.2));
+    if (d < best) { best = d; id = h.x/dens; }
   }
   return best;
 }
@@ -550,9 +567,10 @@ void main(){
   vec2 puv = uv + n.xy*26./uCss;
   puv = mix((puv-.5)*.91+.5, puv, uLive);            // the paper is a little smaller than the tray
   // paint soaked into paper never has a ruler-sharp edge: it creeps along the fibres a little, more in some places than others
-  float feather = smoothstep(.50,.72,fbm(px*.011+23.));
-  puv += feather*((vec2(vnoise(px*.5+3.), vnoise(px*.5+41.))-.5)*.6 + (vec2(vnoise(px*.19+7.), vnoise(px*.19+19.))-.5)*1.6)/uCss;
-  float soft = feather*smoothstep(.42,.78,fbm(px*.018+13.))*.7;
+  vec4 k0 = texelFetch(uBk0, ivec2(gl_FragCoord.xy), 0), k1 = texelFetch(uBk1, ivec2(gl_FragCoord.xy), 0);   // the paper's own grain, worked out once (see BAKE)
+  float feather = k0.r;
+  puv += feather*(k1.rg-.5)*2.4/uCss;
+  float soft = feather*k0.g*.7;
   vec4 p = textureLod(uPaint, puv, uLod + 1.25*soft);
   vec4 pb = textureLod(uPaint, puv, 3.2), pc = textureLod(uPaint, puv, 5.2), pf = textureLod(uPaint, puv, 1.8);
   float busy = smoothstep(.08,.25,length(p-pf))*(1.-smoothstep(.03,.12,length(pf-pb)));   // bundles of hair-thin bands run together a little
@@ -560,7 +578,7 @@ void main(){
   float seam = smoothstep(.05,.30,length(p-pf));      // a hair of bare size shows between neighbouring stones
   float rim = smoothstep(.03,.55,length(p-pb));       // pigment gathers at the edge of each drop
   float core = 1.-smoothstep(.0,.35,length(p-pc));    // and thins out in the middle
-  vec3 water = vec3(.900,.858,.752)*(.965+.07*fbm(px*.0045+3.));
+  vec3 water = vec3(.900,.858,.752)*(.965+.07*k0.b);
   vec3 pig = p.rgb/max(p.a,.001);
   vec2 rp = puv*uCss; vec3 rm = texture(uRest, (rp*uFl.z+1.)*uFl.xy).rgb;
   vec2 rest = rp + rm.rg;                             // where this paint lay before it was stirred
@@ -581,8 +599,8 @@ void main(){
   vec2 po = pig.rg*37.+pig.b*11.;                     // each pigment granulates in its own way
   float gf = .30+.5*pig.b;
   float gr = .5*(.62*vnoise(rest*gf+po) + .38*vnoise(rest*gf*2.1+po.yx)) + .5*(.62*vnoise(px*gf*1.6+po) + .38*vnoise(px*gf*3.3+po.yx));
-  float gr2 = fbm(rest*1.4+po.yx), irr = fbm(px*.045+5.);
-  float wash = .34*fbm(rest*.017+31.) + .44*fbm(px*.017+31.) + .22*fbm(px*.006+7.);
+  float gr2 = fbm(rest*1.4+po.yx);
+  float wash = .34*fbm(rest*.017+31.) + .66*k0.a;
   float lam = vnoise(rest*.075+po*.21) - .5;                                    // each stone is laid unevenly: tone bands once it is drawn out
   float eyes = smoothstep(.66,.80, .6*vnoise(rest*.14+po.yx*.3+17.) + .4*vnoise(rest*.33+po*.3+3.));    // pale eyes where gall opened the paint
   float fleck = smoothstep(.70,.82, .55*vnoise(rest*.21+po*.4+71.) + .45*vnoise(rest*.47+po.yx*.4+29.)); // and denser flecks
@@ -593,7 +611,7 @@ void main(){
   dens = clamp(dens, .45, 2.2);
   vec3 pg = pow(max(pig,vec3(.001)), vec3(dens)) * (1.-(dens-1.)*.10) * p.a;
   vec3 col = pg + water*(1.-p.a);
-  col *= 1.+(hash(floor(px*1.7))-.5)*.035;
+  col *= 1.+(k1.b-.5)*.035;
   vec3 L = normalize(vec3(-.42,-.52,.74));
   col *= 1.+(dot(n,L)/L.z-1.)*.75;
   vec3 Hs = normalize(vec3(-.16,-.22,1.));
@@ -611,6 +629,27 @@ void main(){
   }
   o = vec4(col,1.);
 }`;
+// Everything in the picture that belongs to the paper and not to the paint (where edges feather, the tone of the size, the wash, the
+// fine grain) depends only on the place on the sheet, so it is worked out once for each window size and kept in two textures.
+const BAKE = FRAG.slice(0, FRAG.indexOf('void main(){')).replace('out vec4 o;', 'layout(location=0) out vec4 o; layout(location=1) out vec4 o1;') + `void main(){
+  vec2 uv = vec2(gl_FragCoord.x, uRes.y-gl_FragCoord.y)/uRes, px = uv*uCss;
+  vec2 off = (vec2(vnoise(px*.5+3.), vnoise(px*.5+41.))-.5)*.6 + (vec2(vnoise(px*.19+7.), vnoise(px*.19+19.))-.5)*1.6;
+  o = vec4(smoothstep(.50,.72,fbm(px*.011+23.)), smoothstep(.42,.78,fbm(px*.018+13.)), fbm(px*.0045+3.), (.44*fbm(px*.017+31.) + .22*fbm(px*.006+7.))/.66);
+  o1 = vec4(off/2.4+.5, hash(floor(px*1.7)), 1.);
+}`;
+let bk = null;
+function bakePaper() {
+  if (!bk.fb) { bk.fb = gl.createFramebuffer(); bk.t = [4, 5].map(u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); return t; }); }
+  bk.w = view.width; bk.h = view.height; bk.css = W;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, bk.fb);
+  bk.t.forEach((t, i) => { gl.activeTexture(gl.TEXTURE4 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bk.w, bk.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); });
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  gl.useProgram(bk.pr); gl.viewport(0, 0, bk.w, bk.h);
+  gl.uniform2f(bk.uRes, bk.w, bk.h); gl.uniform2f(bk.uCss, W, H); gl.uniform1i(bk.uNoise, 3);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(prog);
+}
 function initGL() {
   if (!gl) return;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -621,16 +660,150 @@ function initGL() {
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
   gl.useProgram(prog);
-  for (const n of ['uPaint', 'uWave', 'uRes', 'uCss', 'uTexel', 'uMap', 'uTime', 'uLive', 'uLod', 'uRest', 'uFl', 'uSpk']) uni[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['uNoise', 'uPaint', 'uWave', 'uRes', 'uCss', 'uTexel', 'uMap', 'uTime', 'uLive', 'uLod', 'uRest', 'uFl', 'uSpk']) uni[n] = gl.getUniformLocation(prog, n);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(prog, 'a');
   gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  { const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, BAKE));
+    gl.bindAttribLocation(pr, loc, 'a'); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    bk = { pr, uRes: gl.getUniformLocation(pr, 'uRes'), uCss: gl.getUniformLocation(pr, 'uCss'), uNoise: gl.getUniformLocation(pr, 'uNoise'), w: 0, h: 0, css: 0 };
+    gl.useProgram(prog); gl.uniform1i(gl.getUniformLocation(prog, 'uBk0'), 4); gl.uniform1i(gl.getUniformLocation(prog, 'uBk1'), 5); }
   const tex = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, unit ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return t; };
   texPaint = tex(0); texWave = tex(1); tex(2);
+  { const N = 256, d = new Float32Array(4 * N * N); let s = 0x2545f491;        // the table of random numbers behind vnoise and the sprinkle; it repeats every 256 cells
+    for (let i = 0; i < d.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; d[i] = (s >>> 8) / 16777216; }
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, N, N, 0, gl.RGBA, gl.FLOAT, d);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.uniform1i(uni.uNoise, 3); }
   gl.uniform1i(uni.uPaint, 0); gl.uniform1i(uni.uWave, 1); gl.uniform1i(uni.uRest, 2); restDirty = true;
+  try { initPaintGL(); gl.useProgram(prog); } catch (e) { gp = null; console.warn(e); }
+}
+/* ---------- the paint, rasterised on the GPU ----------
+   A browser's 2D canvas needs hundreds of milliseconds to fill half a million vertices of thin combed bands, so the polygons are
+   drawn with WebGL instead: the triangles of each count its winding into the stencil buffer, then a rectangle around it colours
+   the pixels it really covers. Polygons that follow one another and do not touch share a pair of draw calls. */
+let gp = null, glLost = false, PAINT_SAMPLES = 4;
+function initPaintGL() {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, '#version 300 es\nin float ax; in float ay; in vec4 ac; uniform vec2 uS; flat out vec4 vc; void main(){ vc=ac; gl_Position=vec4(ax*uS.x-1., ay*uS.y-1., 0., 1.); }'));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision mediump float; flat in vec4 vc; out vec4 o; void main(){ o=vc; }'));
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  gp = { pr, uS: gl.getUniformLocation(pr, 'uS'), vao: gl.createVertexArray(), bx: gl.createBuffer(), by: gl.createBuffer(), bc: gl.createBuffer(),
+         X: new Float32Array(1 << 16), Y: new Float32Array(1 << 16), C: new Uint32Array(1 << 16), R: new Int32Array(4096), Q: new Uint32Array(2048),
+         ms: gl.createFramebuffer(), rs: gl.createFramebuffer(), rbc: gl.createRenderbuffer(), rbd: gl.createRenderbuffer(), occ: new Uint32Array(32 * 32), stamp: 1, runs: 0, w: 0, h: 0, bad: false };
+  gl.bindVertexArray(gp.vao);
+  const at = (name, buf, size, type, norm) => { const l = gl.getAttribLocation(pr, name); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, type, norm, 0, 0); };
+  at('ax', gp.bx, 1, gl.FLOAT, false); at('ay', gp.by, 1, gl.FLOAT, false); at('ac', gp.bc, 4, gl.UNSIGNED_BYTE, true);
+  gl.bindVertexArray(null);
+}
+function sizePaintGL(w, h) {
+  gp.w = w; gp.h = h;
+  const s = Math.min(PAINT_SAMPLES, gl.getParameter(gl.MAX_SAMPLES));
+  gl.bindRenderbuffer(gl.RENDERBUFFER, gp.rbc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, s, gl.RGBA8, w, h);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, gp.rbd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, s, gl.DEPTH24_STENCIL8, w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, gp.ms);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, gp.rbc);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, gp.rbd);
+  const ok1 = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, gp.rs);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texPaint, 0);
+  gp.bad = !ok1 || gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+function packColor(c) {                                   // 'hsl(h,s%,l%)' or 'hsla(h,s%,l%,a)' to premultiplied RGBA bytes
+  const m = c.match(/[\d.]+/g) || [0, 0, 50], h = +m[0] / 30, s = +m[1] / 100, l = +m[2] / 100, a = m.length > 3 ? +m[3] : 1, q = s * Math.min(l, 1 - l);
+  const f = n => { const k = (n + h) % 12; return Math.round(255 * a * (l - q * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return (f(0) | f(8) << 8 | f(4) << 16 | Math.round(255 * a) << 24) >>> 0;
+}
+// Where to start zipping a polygon up. A band of paint is long and thin: its outline runs down one side and back up the other, so
+// triangles that join the two sides are small, while a fan from one corner would sweep over everything in between.
+function zipStart(p) {
+  const x = p.x, y = p.y, n = p.n, half = n >> 1;
+  if (n < 24) return 0;
+  const cs = Math.min(16, half), st = Math.max(1, half / 20 | 0);
+  let best = 0, bc = Infinity;
+  for (let c = 0; c < cs; c++) {
+    const s = c * half / cs | 0; let cost = 0;
+    for (let j = 0; j < half; j += st) { let a = s + j, b = s - 1 - j; if (a >= n) a -= n; if (b < 0) b += n; const dx = x[a] - x[b], dy = y[a] - y[b]; cost += Math.sqrt(dx * dx + dy * dy); }
+    if (cost < bc) { bc = cost; best = s; }
+  }
+  return best / n;
+}
+// While the paint is moving it is drawn at screen resolution; once it has come to rest, once more at twice that (full = true).
+function drawPaintGL(full) {
+  if (glLost) return true;
+  if (!gp || gp.bad) return false;
+  const fs = clamp(dpr, 1, 1.5), tw = full ? paint.width : Math.round(W * fs), th = full ? paint.height : Math.round(H * fs);
+  if (gp.w !== tw || gp.h !== th) { sizePaintGL(tw, th); if (gp.bad) return false; }
+  gp.fast = !full;
+  let nv = 0, np = 0;
+  for (let q = 0; q < polys.length; q++) { const p = polys[q]; if (p.n >= 3 && !(p.maxx < 0 || p.minx > W || p.maxy < 0 || p.miny > H)) { nv += p.n + 8; np++; } }
+  if (gp.X.length < nv) { const c = Math.ceil(nv * 1.3); gp.X = new Float32Array(c); gp.Y = new Float32Array(c); gp.C = new Uint32Array(c); }
+  if (gp.R.length < 2 * np + 4) { gp.R = new Int32Array(4 * np + 4); gp.Q = new Uint32Array(2 * np + 2); }
+  const X = gp.X, Y = gp.Y, C = gp.C, R = gp.R, Q = gp.Q, occ = gp.occ, G = 32, gx = G / W, gy = G / H;
+  let v = 0, nr = 0, nq = 0, stamp = ++gp.stamp; const turn = gp.turn = (gp.turn | 0) + 1;
+  for (let q = 0; q <= polys.length; q++) {
+    const p = polys[q], end = q === polys.length; let hit = end;
+    if (!end) {
+      if (p.n < 3 || p.maxx < 0 || p.minx > W || p.maxy < 0 || p.miny > H) continue;
+      const c0 = clamp((p.minx - 2) * gx | 0, 0, G - 1), c1 = clamp((p.maxx + 2) * gx | 0, 0, G - 1), r0 = clamp((p.miny - 2) * gy | 0, 0, G - 1), r1 = clamp((p.maxy + 2) * gy | 0, 0, G - 1);
+      for (let r = r0; r <= r1 && !hit; r++) for (let c = c0, o = r * G + c0; c <= c1; c++, o++) if (occ[o] === stamp) { hit = true; break; }
+      if (hit) stamp = ++gp.stamp;
+      for (let r = r0; r <= r1; r++) for (let c = c0, o = r * G + c0; c <= c1; c++, o++) occ[o] = stamp;
+    }
+    if (hit) {                             // it touches something in the run: the run ends here, so that their order is kept. Its rectangles follow its strips.
+      R[nr++] = v;
+      for (let i = 0; i < nq; i++) {
+        const u = polys[Q[i]], x0 = u.minx - 1, x1 = u.maxx + 1, y0 = u.miny - 1, y1 = u.maxy + 1;
+        if (u._c !== u.color) { u._c = u.color; u._u = packColor(u.color); }
+        X[v] = X[v + 1] = X[v + 3] = x0; X[v + 2] = X[v + 4] = X[v + 5] = x1; Y[v] = Y[v + 1] = Y[v + 2] = y0; Y[v + 3] = Y[v + 4] = Y[v + 5] = y1; C.fill(u._u, v, v + 6); v += 6;
+      }
+      R[nr++] = v; nq = 0;
+      if (end) break;
+    }
+    Q[nq++] = q;
+    // one strip that zips the outline up from where its two sides lie closest: a, b, a+1, b-1, ... with the first and last corner doubled to part it from its neighbours
+    const x = p.x, y = p.y, n = p.n;
+    if (p.zf === undefined || ((q + turn) & 15) === 0) p.zf = zipStart(p);         // looked at afresh every sixteenth frame, a few polygons at a time
+    let a = Math.min(n - 1, p.zf * n | 0), b = a === 0 ? n - 1 : a - 1;
+    X[v] = X[v + 1] = x[a]; Y[v] = Y[v + 1] = y[a]; v += 2;
+    for (let left = n - 1; left > 0;) {
+      X[v] = x[b]; Y[v] = y[b]; v++; b = b === 0 ? n - 1 : b - 1;
+      if (--left > 0) { a = a + 1 === n ? 0 : a + 1; X[v] = x[a]; Y[v] = y[a]; v++; left--; }
+    }
+    X[v] = X[v - 1]; Y[v] = Y[v - 1]; v++;
+  }
+  gp.runs = nr >> 1;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, gp.ms); gl.viewport(0, 0, gp.w, gp.h);
+  gl.clearColor(0, 0, 0, 0); gl.clearStencil(0); gl.stencilMask(255); gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.STENCIL_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.stencilOpSeparate(gl.FRONT, gl.KEEP, gl.INCR_WRAP, gl.ZERO); gl.stencilOpSeparate(gl.BACK, gl.KEEP, gl.DECR_WRAP, gl.ZERO);
+  gl.useProgram(gp.pr); gl.uniform2f(gp.uS, 2 / W, 2 / H); gl.bindVertexArray(gp.vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gp.bx); gl.bufferData(gl.ARRAY_BUFFER, X, gl.DYNAMIC_DRAW, 0, v);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gp.by); gl.bufferData(gl.ARRAY_BUFFER, Y, gl.DYNAMIC_DRAW, 0, v);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gp.bc); gl.bufferData(gl.ARRAY_BUFFER, C, gl.DYNAMIC_DRAW, 0, v);
+  for (let r = 0, a = 0; r < nr; r += 2) {
+    const m = R[r], b = R[r + 1];
+    if (m > a) { gl.depthFunc(gl.NEVER); gl.stencilFunc(gl.ALWAYS, 0, 255); gl.drawArrays(gl.TRIANGLE_STRIP, a, m - a); }        // nothing passes: only the winding is counted
+    if (b > m) { gl.depthFunc(gl.ALWAYS); gl.stencilFunc(gl.NOTEQUAL, 0, 255); gl.drawArrays(gl.TRIANGLE_STRIP, m, b - m); }    // colour where it is not zero, and wipe it
+    a = b;
+  }
+  gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, gp.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, gp.rs);
+  gl.blitFramebuffer(0, 0, gp.w, gp.h, 0, 0, gp.w, gp.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.activeTexture(gl.TEXTURE0); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.useProgram(prog);
+  return true;
 }
 function uploadPaint() {
   if (!gl) return;
@@ -641,6 +814,9 @@ function uploadPaint() {
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 }
 function render(time, live) {
+  if (glLost) return;
+  if (gl && !live && gp && gp.fast && !gp.bad) drawPaintGL(true);        // a print is always made from the full-resolution paint
+  if (gl && (bk.w !== view.width || bk.h !== view.height || bk.css !== W)) bakePaper();
   if (!gl) { v2d.fillStyle = '#e6dbc0'; v2d.fillRect(0, 0, view.width, view.height); v2d.drawImage(paint, 0, 0, view.width, view.height); return; }
   gl.activeTexture(gl.TEXTURE1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, gw, gh, 0, gl.RED, gl.FLOAT, H0);
@@ -654,7 +830,7 @@ function render(time, live) {
   gl.uniform2f(uni.uRes, view.width, view.height); gl.uniform2f(uni.uCss, W, H);
   gl.uniform2f(uni.uTexel, 1 / gw, 1 / gh);
   gl.uniform4f(uni.uMap, (gw - 2) / gw, (gh - 2) / gh, 1 / gw, 1 / gh);
-  gl.uniform1f(uni.uTime, time); gl.uniform1f(uni.uLive, live); gl.uniform1f(uni.uLod, Math.max(0, Math.log2(paint.width / view.width)));
+  gl.uniform1f(uni.uTime, time); gl.uniform1f(uni.uLive, live); gl.uniform1f(uni.uLod, Math.max(0, Math.log2((gp && gp.w ? gp.w : paint.width) / view.width)));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
@@ -770,7 +946,7 @@ function layGround() {
   const ph = [rnd(0, 6.3), rnd(0, 6.3), rnd(0.6, 1.4), rnd(0.6, 1.4)];
   grain = (x, y) => 0.62 + 0.8 * (0.5 + 0.5 * Math.sin(x / W * 4.4 * ph[2] + ph[0]) * Math.cos(y / H * 3.6 * ph[3] + ph[1]));   // some regions get big stones, others fine ones
   pal.ground.forEach(([k, share, big = 1], s) => {
-    const shades = [-13, -6, 0, 6, 13].map(dl => { const [h, sa, l] = hexHsl(c[k]); return ['hsl(' + (h + rnd(-3, 3)).toFixed(1) + ',' + clamp(sa + rnd(-6, 6), 0, 100).toFixed(1) + '%,' + clamp(l + dl * (l > 75 ? 0.4 : l < 32 ? 0.45 : 0.7) + rnd(-2, 2), 5, 90).toFixed(1) + '%)', rnd(0.9, 1)]; }), need = target * share / sumShare, t0 = clock + 0.3 + Math.max(0, s - 1) * 0.55;
+    const shades = [-13, -6, 0, 6, 13].map(dl => { const [h, sa, l] = hexHsl(c[k]); return ['hsl(' + (h + rnd(-3, 3)).toFixed(1) + ',' + clamp(sa + rnd(-6, 6), 0, 100).toFixed(1) + '%,' + clamp(l + (dl * (l > 75 ? 0.4 : l < 32 ? 0.45 : 0.7) + rnd(-2, 2)) * (pal.flat || 1), 5, 90).toFixed(1) + '%)', rnd(0.9, 1)]; }), need = target * share / sumShare, t0 = clock + 0.3 + Math.max(0, s - 1) * 0.55;
     for (let a = 0, i = 0; a < need; i++) {           // early colours are squeezed into veins by the ones that follow
       const r = Math.min(66, 4 + (38 + 7 * s) * big * Math.pow(rand(), 3.1)); a += r * r;
       const t = t0 + rand() * 1.1, id = rand();
@@ -808,6 +984,26 @@ const leaf = (a0, len, curl, r) => {           // rises from the foot of the pla
   for (let i = 1; i <= N; i++) { const th = a0 + curl * Math.pow((i - 0.5) / N, 1.6); P.push([P[i - 1][0] + len / N * Math.sin(th), P[i - 1][1] - len / N * Math.cos(th)]); }
   return strands(u => { const t = Math.min(1, Math.max(0, u)) * N, i = Math.min(N - 1, t | 0), k = t - i; return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; }, r, 0, a0 * 9 + curl);
 };
+const bez = (a, b, c) => u => [a[0] * (1 - u) * (1 - u) + 2 * b[0] * u * (1 - u) + c[0] * u * u, a[1] * (1 - u) * (1 - u) + 2 * b[1] * u * (1 - u) + c[1] * u * u];
+// a broad leaf laid as one line of paint, then its edges teased out into teeth with the tip of the stylus
+const toothed = (f, r, teeth = [0.3, 0.5, 0.7]) => {
+  const prof = u => Math.pow(Math.sin(Math.PI * Math.pow(u, 0.85)), 0.9);
+  const out = [{ t: 'trail', color: 0, a: 0.96, push: false, pts: curve(f, 0, 1, 24), r: u => 0.8 + r * prof(u) }];
+  for (const u of teeth) for (const sd of [-1, 1]) {
+    const [x, y] = f(u), [xa, ya] = f(u - 0.03), [xb, yb] = f(u + 0.03), l = Math.hypot(xb - xa, yb - ya), tx = (xb - xa) / l, ty = (yb - ya) / l, nx = -ty * sd, ny = tx * sd, w = r * prof(u);
+    out.push({ t: 'stylus', w: 2.4, speed: 130, pts: line(x + nx * w * 0.7, y + ny * w * 0.7, x + nx * (w + 6) + tx * 8, y + ny * (w + 6) + ty * 8, 5) });
+  }
+  return out;
+};
+const raised = (dy, steps) => steps.map(s => ({ ...s, ...(s.at ? { at: [s.at[0], s.at[1] + dy] } : {}), ...(s.pts ? { pts: s.pts.map(([x, y]) => [x, y + dy]) } : {}) }));   // the whole picture a little higher on the sheet
+// a broad dark leaf, its edge cut into teeth by drawing the ground into it with the tip of the stylus
+const holly = (f, r, teeth) => {              // laid in one line, the hand pressing and easing so the edge comes out in points
+  const prof = u => Math.pow(Math.sin(Math.PI * Math.pow(u, 1.15)), 0.75);
+  return [{ t: 'trail', color: 0, push: false, pts: curve(f, 0, 1, 28), r: u => 0.7 + r * prof(u) * (u < 0.14 ? 1 : 1 - 0.5 * Math.pow(Math.abs(Math.sin(Math.PI * (teeth * (u - 0.14) / 0.86 + 0.5))), 0.5)) }];
+};
+// a flower head of four petals: four drops of the same red set close together, each one crowding the others, so the rim comes out in soft lobes
+const petals = (cx, cy, r, dx, dy, deg = 0, color = 1) => { const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180);
+  return [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([a, b]) => ({ t: 'drop', at: [cx + a * dx * c - b * dy * s, cy + a * dx * s + b * dy * c], r, color })); };
 const flick = (cx, cy, r0, r1, degs, w, speed = 220) => degs.map(d => { const a = d * Math.PI / 180; return { t: 'stylus', w, speed, pts: line(cx + r0 * Math.cos(a), cy + r0 * Math.sin(a), cx + r1 * Math.cos(a), cy + r1 * Math.sin(a), 6) }; });
 const pass = (i => { const y0 = 12 + i * 46 + 5 * Math.sin(i * 2.4 + 1), tilt = 12 * Math.sin(i * 1.7), bow = 9 * Math.cos(i * 0.9 + 2); const pts = curve(u => [-130 + 1260 * u, y0 + tilt * (u - 0.5) + bow * Math.sin(u * 3.1416) + 5 * Math.sin(u * 9 + i)], 0, 1, 34); return { t: 'stylus', w: 13 + 2 * Math.sin(i * 3.3), speed: 480 + 70 * Math.sin(i * 1.3), pts: wobble(i % 2 ? pts.reverse() : pts, 3, i) }; });
 const REPLAYS = [
@@ -950,6 +1146,23 @@ const REPLAYS = [
     ...blade(u => [498 - 150 * u * u - 20 * u, 600 - 200 * u + 30 * u * u], 9),
     ...blade(u => [502 + 150 * u * u + 20 * u, 600 - 180 * u + 30 * u * u], 9),
   ] },
+  { name: 'Gelincik', about: 'Poppies on a sage stone ground: each flower four red drops set close together so they crowd one another into petals, a black heart drawn into a slit, one flower opened flat with a yellow eye; dark stems, a bud, and four toothed leaves', palette: 8, seed: 23, ground: true, steps: raised(-42, [
+    { t: 'stylus', w: 11, speed: 300, pts: curve(bez([500, 600], [476, 400], [440, 250]), 0, 1, 12) },
+    { t: 'stylus', w: 11, speed: 300, pts: curve(bez([500, 600], [506, 400], [566, 250]), 0, 1, 12) },
+    { t: 'stylus', w: 9, speed: 300, pts: curve(bez([500, 600], [500, 420], [502, 300]), 0, 1, 12) },
+    ...petals(409, 150, 23, 15, 12, -28), ...petals(588, 138, 24, 16, 10, 0), ...petals(652, 338, 20.5, 15, 15, 20),
+    { t: 'drop', at: [409, 152], r: 6, color: 2 }, { t: 'stylus', w: 3.5, speed: 120, pts: line(409, 152, 420, 131, 4) }, { t: 'stylus', w: 3.5, speed: 120, pts: line(409, 152, 400, 172, 4) },
+    { t: 'drop', at: [588, 142], r: 6.5, color: 2 }, { t: 'stylus', w: 3.5, speed: 120, pts: line(588, 142, 612, 140, 4) }, { t: 'stylus', w: 3.5, speed: 120, pts: line(588, 142, 564, 141, 4) },
+    { t: 'drop', at: [652, 338], r: 10, color: 2 }, ...dots(u => [652 + 3.2 * Math.cos(u * 4.7), 338 + 3.2 * Math.sin(u * 4.7)], 4, 2.5, 6),
+    { t: 'trail', color: 0, a: 0.98, pts: curve(bez([500,590], [474,350], [430,200]), 0, 1, 24), r: u => 2.7 - 0.94 * u },
+    { t: 'trail', color: 0, a: 0.98, pts: curve(bez([501,590], [506,340], [584,190]), 0, 1, 24), r: u => 2.7 - 0.94 * u },
+    { t: 'trail', color: 0, a: 0.98, pts: curve(bez([503,590], [512,400], [614,358]), 0, 1, 24), r: u => 2.4 - 0.84 * u },
+    { t: 'trail', color: 0, a: 0.98, pts: curve(bez([498,590], [492,372], [392,352]), 0, 1, 24), r: u => 2.4 - 0.84 * u },
+    { t: 'drop', at: [376, 350], r: 14, color: 0 }, { t: 'drop', at: [366, 352], r: 9, color: 1 },
+    { t: 'stylus', w: 4, speed: 140, pts: line(368, 352, 328, 359, 5) },
+    ...holly(bez([494, 594], [424, 572], [404, 474]), 24, 6), ...holly(bez([506, 594], [576, 572], [596, 468]), 24, 6),
+    ...holly(bez([497, 592], [466, 520], [450, 396]), 14, 6), ...holly(bez([503, 592], [534, 520], [550, 400]), 14, 6),
+  ]) },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', palette: 0, seed: 14, ground: true, steps: [
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [95 + (3 + a * 3.6) * Math.cos(a + 0), 80 + (3 + a * 3.6) * Math.sin(a + 0)], 12.6, 0, 44) },
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [257 + (3 + a * 3.6) * Math.cos(a + 1), 80 + (3 + a * 3.6) * Math.sin(a + 1)], 12.6, 0, 44) },
@@ -1013,7 +1226,7 @@ function stepReplay(dt) {
   if (st.color !== undefined) { colorIdx = st.color; buildSwatches(); }
   if (st.t === 'wait') r.wait = st.s;
   else if (st.t === 'trail') { { let col = shade(PALETTES[palIdx].c[st.color], 0.15); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeTrail(st.pts.map(q => r.map(q)), u => st.r(u) * r.s, col, st.a || 1, st.push !== false); } r.settle = false; r.wait = 0.45; }
-  else if (st.t === 'drop') { const [x, y] = r.map(st.at); makeDrop(x, y, st.r * r.s, shade(PALETTES[palIdx].c[st.color], st.quick ? 0 : 0.3)); r.settle = !st.quick; r.wait = st.quick ? 0.05 : 0.12; }
+  else if (st.t === 'drop') { const [x, y] = r.map(st.at); let col = shade(PALETTES[palIdx].c[st.color], st.quick ? 0 : 0.3); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeDrop(x, y, st.r * r.s, col); r.settle = !st.quick; r.wait = st.quick ? 0.05 : 0.12; }
   else {
     setTool(st.t, true); stylusR = st.w || 26; r.pts = chaikin(chaikin(st.pts.map(r.map))); r.speed = (st.speed || 520) * r.s; r.k = 1;
     press('replay', r.pts[0][0], r.pts[0][1]);
@@ -1023,6 +1236,7 @@ function stepReplay(dt) {
 
 /* ---------- main loop ---------- */
 let last = 0, drip = 2;
+let still = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = clamp((now - last) / 1000, 1 / 240, 1 / 30); last = now; clock += dt;
@@ -1044,7 +1258,8 @@ function frame(now) {
   }
   growDrops(dt);
   tidy();
-  if (paintDirty) { drawPaint(); uploadPaint(); paintDirty = false; }
+  if (paintDirty) { if (!gl || !drawPaintGL(false)) { drawPaint(); uploadPaint(); } paintDirty = false; still = 0; }
+  else if (gp && gp.fast && !gp.bad && !glLost && ++still > 10) drawPaintGL(true);
   if ((drip -= dt) < 0) { drip = rnd(1.2, 3.5); bump(rnd(0, W), rnd(0, H), rnd(6, 14), rnd(-0.25, 0.25), true); }
   waveAcc = Math.min(waveAcc + dt * 120, 4);
   while (waveAcc >= 1) { waveStep(); waveAcc -= 1; }
@@ -1122,6 +1337,8 @@ addEventListener('keydown', e => {
   if (t) setTool(t); else if (k === 'c') clearTray(); else if (k === 'escape') { menu.classList.remove('on'); stopReplay('Over to you'); } else if (k === 's') save(); else if (k === 'p') $('#pal').click();
 });
 addEventListener('resize', resize);
+view.addEventListener('webglcontextlost', e => { e.preventDefault(); glLost = true; });           // the browser took the GPU away: wait, then build everything again
+view.addEventListener('webglcontextrestored', () => { glLost = false; initGL(); paintDirty = restDirty = true; });
 
 initGL(); resize(); buildSwatches(); setTool('stylus', true); layGround();
 setTimeout(() => { if (!touched) say(HINTS.stylus, 6000); }, 2600);
