@@ -13,7 +13,7 @@
     font: 500 13px/1.2 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     color: #f3e9d8; user-select: none; -webkit-user-select: none;
   }
-  #tray { position: fixed; inset: 12px; border-radius: 10px; overflow: hidden;
+  #tray { position: fixed; inset: 12px; margin: auto; width: min(100vw - 24px, 1024px); height: min(100vh - 24px, 768px); border-radius: 10px; overflow: hidden;      /* the paper is never wider than the bar below it */
     box-shadow: 0 0 0 1px #0008, 0 0 0 5px #5b4130, 0 0 0 6px #0009, 0 12px 40px #000a; }
   #view { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
   #rim { position: absolute; inset: 0; pointer-events: none; border-radius: 10px;
@@ -46,6 +46,7 @@
     box-shadow: inset 0 0 0 1px #0004, 0 1px 3px #0006; transition: transform .15s; }
   .sw:hover { transform: scale(1.12); }
   .sw.on { border-color: #f3e9d8; transform: scale(1.12); }
+  @media (min-width: 960px) and (min-height: 890px) { #tray { bottom: 106px; } }      /* room to spare: the tray sits clear above the bar */
   @media (max-width: 720px) { button small { display: none; } button { min-width: 40px; padding: 8px; } #bar { gap: 6px; } .sw { width: 25px; height: 25px; } }
 </style>
 </head>
@@ -416,6 +417,7 @@ let cs = 8, icx = 1 / 8, nx = 0, ny = 0, U, V, U0, V0, P, DIV;
 let fluidActive = false, maxSpeed = 0, forced = false, ax0 = 0, ay0 = 0, ax1 = 0, ay1 = 0, vu = 0, vv = 0;
 const GLIDE = 0.13;            // seconds the size keeps gliding after a stroke
 let stylusR = 26;              // how wide a wake the stylus drags
+let stylusNeedle = 0;          // > 0: a replay stroke made with a fine needle of this reach, which drags only the paint beside it (see needleDrag)
 let stylusGain = 0.9, stylusWake = true;      // a replay can use a fine awl: a gentler pull, and no broad wake around it
 function initFluid() {
   cs = Math.max(6, Math.sqrt(W * H / 26000)); icx = 1 / cs;
@@ -946,7 +948,8 @@ function useTools(dt) {
       if (wide) { if (p.bar === undefined) p.bar = Math.abs(p.dy) >= Math.abs(p.dx); nxp = p.bar ? 1 : 0; nyp = p.bar ? 0 : 1; }   // a tray-wide comb is held square to the tray
       const tines = wide ? Math.ceil((Math.max(W, H) / 2 + 90) / 34) : comb ? 4 : 0, gap = 34, R = comb ? 8 : stylusR, gain = comb ? 0.85 : stylusGain;
       if (!p.path.length) p.path.push(p.x, p.y);
-      for (let t = -tines; t <= tines; t++) {
+      if (stylusNeedle && !comb) needleDrag(p.lx, p.ly, p.path, stylusNeedle);
+      else for (let t = -tines; t <= tines; t++) {
         const ox = nxp * t * gap, oy = nyp * t * gap;
         for (let i = 0, qx = p.lx, qy = p.ly; i < p.path.length; i += 2) {      // follow the real path, not just its chord
           const rx = p.path[i], ry = p.path[i + 1], sl = Math.hypot(rx - qx, ry - qy);
@@ -960,6 +963,27 @@ function useTools(dt) {
       }
     }
     p.lx = p.x; p.ly = p.y; p.path.length = 0;
+  }
+}
+// A fine needle drawn through a thick size.  The size is so stiff that the needle moves only the paint right beside it, and the motion
+// dies at once: what touches the needle is carried along with it, what lies a little to the side is dragged a short way and left behind.
+// So a drop is drawn out into a thread that thins as it goes, and the paint a few widths away is not disturbed.  No fluid is stirred.
+function needleDrag(qx, qy, path, R) {
+  const iR2 = 1 / (R * R), cut = 2.2 * R, cut2 = cut * cut;
+  for (let i = 0; i < path.length; i += 2) {
+    const rx = path[i], ry = path[i + 1], len = Math.hypot(rx - qx, ry - qy), n = Math.max(1, Math.ceil(len / (R * 0.3))), sx = (rx - qx) / n, sy = (ry - qy) / n;
+    const x0 = Math.min(qx, rx) - cut - len, x1 = Math.max(qx, rx) + cut + len, y0 = Math.min(qy, ry) - cut - len, y1 = Math.max(qy, ry) + cut + len;
+    for (let q = 0; q < polys.length; q++) {
+      const p = polys[q]; if (p.maxx < x0 || p.minx > x1 || p.maxy < y0 || p.miny > y1) continue;
+      const x = p.x, y = p.y, nv = p.n; let moved = false;
+      for (let v = 0; v < nv; v++) {
+        let px = x[v], py = y[v]; if (px < x0 || px > x1 || py < y0 || py > y1) continue;
+        for (let k = 0; k < n; k++) { const dx = px - (qx + sx * k), dy = py - (qy + sy * k), d2 = dx * dx + dy * dy; if (d2 < cut2) { const w = Math.exp(-Math.pow(d2 * iR2, 1.4)); px += sx * w; py += sy * w; } }      // flat at the needle, so what touches it stays with it; gone within two reaches
+        if (px !== x[v] || py !== y[v]) { x[v] = px; y[v] = py; moved = true; }
+      }
+      if (moved) p.dirty = true;
+    }
+    qx = rx; qy = ry;
   }
 }
 function inPaint(x, y) {
@@ -1080,12 +1104,6 @@ const calyx = (p, deg, L, cal) => { const from = fanAt(p, deg, L), a = cal * Mat
   return [...[-1, 1].map(s => ({ t: 'trail', quick: true, push: false, color: 0, pts: line(...c(0.1), ...from(s * 70, 0.15), 4), r: u => 0.2 + 0.025 * L * (1 - u) })),
     { t: 'trail', color: 0, pts: line(...c(-0.08), ...c(0.52), 10), r: u => 0.8 + 0.1 * L * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.2)), 0.8) + 0.05 * L * Math.pow(1 - u, 3) * Math.min(1, u * 6) },
     { t: 'trail', quick: true, push: false, color: 0, light: 8, a: 0.4, pts: line(...c(0.04), ...c(0.36), 6), r: u => 0.2 + 0.015 * L * Math.sin(Math.PI * u) }]; };
-// a stem or a blade made the way it is at the tray: a row of specks of paint touching one another along its line, then the awl drawn
-// through them from the tip down to the foot, which pulls them into one thread, thin at the tip and fuller at the foot.  rad(u) = size of the specks
-const pulled = (f, rad, u0 = 0, ub = 0, gain = 0.6, w = 2) => { const out = []; let len = 0; for (let i = 0; i < 40; i++) { const a = f(i / 40), b = f((i + 1) / 40); len += Math.hypot(b[0] - a[0], b[1] - a[1]); }
-  for (let u = ub; u <= 1;) { const r = rad(u); out.push({ t: 'drop', bead: true, quick: true, at: f(u), r, color: 0 }); u += 1.3 * r / len; }
-  out.push({ t: 'wait', s: 0.12 }, { t: 'stylus', w, speed: 520, rest: 0.3, fine: true, gain, pts: curve(f, u0, 1.04, 20) }); return out; };
-const grass = (f, r, ub = 0) => pulled(f, u => 0.6 + r * 0.36 * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.4)), 1.4), Math.max(0.5, ub), ub, 0.2);
 const bez3 = (a, b, c, d) => u => { const v = 1 - u, k = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u]; return [a[0] * k[0] + b[0] * k[1] + c[0] * k[2] + d[0] * k[3], a[1] * k[0] + b[1] * k[1] + c[1] * k[2] + d[1] * k[3]]; };
 const REPLAYS = [
   { name: 'Dalga', about: 'A wave, a spiral and a lazy zigzag through a stone ground', palette: 0, seed: 7, ground: true, steps: [
@@ -1163,13 +1181,30 @@ const REPLAYS = [
     const T = ([x, y]) => [500 + (x - 347) * 0.57, 310 + (y - 512) * 0.57], L = 40;
     const heads = [[[270, 282], -56, [[4, -6], [4, 7], [5, 4], [4, -14]], { cal: 146, tips: { color: 1, light: 10 }, rim: 0.88 }, [338, 560], 0.3], [[437, 279], 46, [1, 2, [3, -10]], { cal: -150 }, [364, 560], 0.3],
       [[240, 464], -80, [[1, -3], [2, -8], [3, -8]], { cal: 127 }, [304, 690], 0.3], [[476, 469], 80, [6, 7, [3, -6]], { cal: -127 }, [398, 710], 0.3]];
-    const stem = (e, ax, b, c1, k) => { const D = Math.hypot(b[0] - e[0], b[1] - e[1]); return pulled(bez3(b, c1, [e[0] + ax[0] * D * k, e[1] + ax[1] * D * k], e), u => 0.95 - 0.25 * u, 0.3, 0.12, 0.4); };
-    const tips = [[[352, 600], [296, 398], 3.0], [[352, 600], [440, 385], 3.1], [[368, 610], [446, 510], 3.1], [[384, 690], [466, 612], 2.7], [[338, 620], [264, 524], 3.0], [[342, 680], [288, 572], 2.8], [[339, 750], [274, 652], 2.7],
-      [[342, 650], [324, 470], 2.6], [[362, 640], [394, 480], 2.8], [[354, 680], [352, 440], 2.5], [[376, 700], [452, 640], 2.6], [[372, 680], [420, 560], 2.6], [[346, 690], [314, 440], 2.4], [[366, 640], [412, 500], 2.5], [[336, 720], [300, 610], 2.3], [[360, 620], [420, 420], 2.5]];
+    const tips = [[[352, 600], [296, 398], 3.0], [[352, 600], [440, 385], 3.1], [[368, 610], [446, 510], 3.1], [[380, 690], [432, 600], 2.7], [[338, 620], [264, 524], 3.0], [[342, 680], [288, 572], 2.8], [[339, 750], [274, 652], 2.7],
+      [[342, 650], [324, 470], 2.6], [[362, 640], [394, 480], 2.8], [[354, 680], [352, 440], 2.5], [[376, 700], [452, 640], 2.6], [[372, 680], [420, 560], 2.6], [[346, 690], [314, 440], 2.4], [[366, 640], [412, 500], 2.5], [[336, 720], [300, 610], 2.3], [[360, 620], [420, 420], 2.5], [[350, 580], [334, 345], 2.4], [[354, 580], [372, 335], 2.4], [[350, 600], [352, 310], 2.3], [[340, 660], [282, 470], 2.4], [[364, 660], [428, 455], 2.4], [[338, 730], [262, 600], 2.3], [[348, 560], [314, 330], 2.2], [[356, 560], [392, 325], 2.2], [[344, 640], [296, 440], 2.2], [[360, 640], [408, 430], 2.2], [[346, 700], [270, 540], 2.2], [[362, 700], [440, 545], 2.2], [[346, 620], [306, 500], 2.1], [[358, 620], [398, 492], 2.1], [[350, 640], [338, 520], 2.0], [[356, 640], [374, 512], 2.0], [[344, 660], [286, 560], 2.0], [[362, 660], [420, 556], 2.0]];
+    // Stems and blades are made the way they are at the tray: green paint, and a fine needle drawn through it, which pulls it out into a thread.
+    // Every one of them runs down to the same point, the foot, where the sheaf is swept out to the left.
+    const FOOT = T([262, 913]), NECK = T([356, 908]), MODE = 'mid2';
+    const green = (f, r, R, over = 0, UM = 0.5, mode = MODE) => { const a = f(0.97), b = f(1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, end = [b[0] + (b[0] - a[0]) / l * over, b[1] + (b[1] - a[1]) / l * over];
+      const up = (u0, RR = R) => ({ t: 'stylus', needle: RR, speed: 520, rest: 0.1, pts: [...curve(f, u0, 1, 22), end] }), down = u0 => ({ t: 'stylus', needle: R, speed: 520, rest: 0.1, pts: curve(f, u0, -0.02, 16) });
+      if (mode === 'root') return [{ t: 'drop', at: f(0.05), r, color: 0 }, up(0.03)];
+      if (mode === 'beads') { const out = []; let len = 0; for (let i = 0; i < 40; i++) { const p = f(i / 40), q = f((i + 1) / 40); len += Math.hypot(q[0] - p[0], q[1] - p[1]); }
+        for (let u = 0; u <= 1;) { const rr = 0.4 + r * 0.17 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 1.5); out.push({ t: 'drop', bead: true, quick: true, at: f(u), r: rr, color: 0 }); u += 1.3 * rr / len; }
+        out.push({ t: 'wait', s: 0.1 }, up(0, 5)); return out; }
+      const d = { t: 'drop', at: f(UM), r, color: 0 };
+      return mode === 'mid' ? [d, up(UM), down(UM)] : [d, down(UM), up(UM)]; };
+    const blade = (c, d) => bez3(FOOT, NECK, T(c), T([350 + (d[0] - 350) * 1.3, 620 + (d[1] - 620) * 1.25]));
+    const stemLine = (e, ax, b, c1, k) => { const D = Math.hypot(b[0] - e[0], b[1] - e[1]), s = bez3(b, c1, [e[0] + ax[0] * D * k, e[1] + ax[1] * D * k], e), q = [b[0] - (c1[0] - b[0]) * 0.5, b[1] - (c1[1] - b[1]) * 0.5];
+      return u => { if (u >= 0.3) return s((u - 0.3) / 0.7); const v = u / 0.3, w = 1 - v; return [w * w * FOOT[0] + 2 * w * v * q[0] + v * v * b[0], w * w * FOOT[1] + 2 * w * v * q[1] + v * v * b[1]]; }; };
+    const stem = (e, ax, b, c1, k) => { const f = stemLine(e, ax, b, c1, k), z = Math.min(1, Math.max(0.55, Math.hypot(b[0] - e[0], b[1] - e[1]) / 250)), g = green(f, 3.2 * z, 5, 26); const out = [g[0], g[1]]; for (const u of [0.42, 0.5, 0.57, 0.64, 0.71, 0.78, 0.84, 0.9, 0.95]) out.push({ t: 'drop', at: f(u), r: 1.3 * z, color: 0 }, { t: 'stylus', needle: 4, speed: 520, rest: 0.08, pts: curve(f, u, Math.min(1, u + 0.2), 8) }); out.push({ ...g[2], needle: 4 }); return out; };
     return [
-      ...tips.flatMap(([c, d, r], i) => grass(bez3(T([262 + (i * 7 % 15), 913 - (i * 7 % 15) * 0.2]), T([356, 910 - i % 3]), T(c), T(d)), r, i % 4 === 0 ? 0 : 0.34 + 0.05 * (i % 3))),
+      ...tips.flatMap(([c, d, r], i) => !(i % 2 === 0) ? [] : green(blade(c, d), r * 1.05, 6, 55, 0.57 + 0.06 * (i % 4))),
       ...stem(T([271, 615]), [0.82, 0.57], T([346, 800]), T([336, 720]), 0.28),
       ...heads.flatMap(([p, , , o, c1, k], i) => { const a = o.cal * Math.PI / 180, ax = [Math.sin(a), -Math.cos(a)], q = T(p); return stem([q[0] + ax[0] * 0.49 * L, q[1] + ax[1] * 0.49 * L], ax, T([[340, 358, 345, 354][i], 800]), T(c1), k); }),
+      ...tips.flatMap(([c, d, r], i) => !(i % 2 === 1) ? [] : green(blade(c, d), r * 1.05, 6, 55, 0.45 + 0.05 * (i % 4))),
+      { t: 'stylus', needle: 11, speed: 420, rest: 0.2, pts: curve(u => { const w = 1 - u, a = T([356, 700]), q = T([352, 905]); return [w * w * a[0] + 2 * w * u * q[0] + u * u * FOOT[0], w * w * a[1] + 2 * w * u * q[1] + u * u * FOOT[1]]; }, 0, 1.12, 20) },
+      { t: 'stylus', needle: 3, speed: 420, rest: 0.2, pts: curve(u => [FOOT[0] + 10 - 40 * u, FOOT[1] - 1 - 12 * u * u], 0, 1, 10) },      // and its tip drawn out fine      // the foot gathered and swept out to the left
       { t: 'wait', s: 0.6 },
       ...heads.flatMap(([p, deg, paints, o], i) => carnation(T(p), deg, L, paints, i * 1.9, o)),
       { t: 'wait', s: 0.8 },
@@ -1303,7 +1338,7 @@ function startReplay(i) {
 }
 function stopReplay(msg) {
   if (!replay) return;
-  release('replay'); replay = null; stylusR = 26; stylusGain = 0.9; stylusWake = true; cur.style.opacity = 0; colorIdx = -1; buildSwatches(); setTool('stylus', true);
+  release('replay'); replay = null; stylusR = 26; stylusNeedle = 0; stylusGain = 0.9; stylusWake = true; cur.style.opacity = 0; colorIdx = -1; buildSwatches(); setTool('stylus', true);
   if (msg) say(msg);
 }
 function stepReplay(dt) {
@@ -1328,7 +1363,7 @@ function stepReplay(dt) {
   else if (st.t === 'trail') { { let col = shade(PALETTES[palIdx].c[st.color], 0.15); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeTrail(st.pts.map(q => r.map(q)), u => st.r(u) * r.s, col, st.a || 1, st.push !== false); } r.settle = false; r.wait = st.quick ? 0 : 0.45; if (st.quick && (r.burst = (r.burst || 0) + 1) % 5) return stepReplay(0); }      // fine lines go down five to a frame
   else if (st.t === 'drop') { const [x, y] = r.map(st.at); let col = shade(PALETTES[palIdx].c[st.color], st.quick ? 0 : 0.3); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeDrop(x, y, st.r * r.s, col); r.settle = !st.quick; r.wait = st.bead ? 0 : st.quick ? 0.05 : 0.12; if (st.bead && (r.burst = (r.burst || 0) + 1) % 12) return stepReplay(0); }      // a row of specks goes down twelve to a frame
   else {
-    setTool(st.t, true); stylusR = st.w || 26; stylusGain = st.gain || 0.9; stylusWake = !st.fine; r.pts = chaikin(chaikin(st.pts.map(r.map))); r.speed = (st.speed || 520) * r.s; r.k = 1;
+    setTool(st.t, true); stylusR = st.w || 26; stylusNeedle = (st.needle || 0) * r.s; stylusGain = st.gain || 0.9; stylusWake = !st.fine; r.pts = chaikin(chaikin(st.pts.map(r.map))); r.speed = (st.speed || 520) * r.s; r.k = 1;
     press('replay', r.pts[0][0], r.pts[0][1]);
     cur.style.transform = 'translate(' + r.pts[0][0] + 'px,' + r.pts[0][1] + 'px)'; cur.style.opacity = 1;
   }
