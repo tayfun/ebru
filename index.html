@@ -1135,7 +1135,7 @@ const REPLAYS = [
     ...[0, 1, 2].map(i => ({ t: 'stylus', w: 13, speed: 420, pts: wobble(curve(y => [190 + i * 310 + Math.sin(y / 95 + i) * 60, y], i % 2 ? 650 : -30, i % 2 ? -30 : 650, 30), 5, i + 9) })),
   ] },
   { name: 'Karanfil', about: 'A carnation on a pale combed ground: five passes of the stylus and the wide comb drawn once down the tray, then six red and pink drops one inside another, gathered at the foot with the needle into a fan, the rim nicked into a fringe and cut into ragged petals; long leaves each drawn out of a drop, a hair-thin stem, a green calyx and a bud', aboutTr: 'Açık renkli taraklı zeminde bir karanfil: bizle beş geçiş ve tekne boyunca bir kez çekilen geniş tarak; ardından iç içe altı kırmızı ve pembe damla bizle dipte toplanıp yelpaze olur, kenarı çentiklenerek saçaklanır ve taç yapraklara ayrılır; her biri bir damladan çekilen uzun yapraklar, incecik bir sap, yeşil bir çanak ve bir tomurcuk', palette: 6, seed: 4, ground: true, steps: (() => {
-    const S = [], H = [470, 105], K = 0.8, T = -0.6, FOOT = [505, 562], GREEN = { color: 0, light: -14 };
+    const S = [], H = [420, 105], K = 0.8, T = -0.6, FOOT = [505, 562], GREEN = { color: 0, light: -14 };
     // the head is laid out upright round H, x across and y down towards the calyx, then leant over by T
     const hp = (x, y) => [H[0] + K * (x * Math.cos(T) - y * Math.sin(T)), H[1] + K * (x * Math.sin(T) + y * Math.cos(T))];
     // one needle stroke from a towards b, stopping k of the way
