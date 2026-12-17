@@ -1184,7 +1184,7 @@ const REPLAYS = [
     const G = { color: 0, light: -16 }, taper = (f, r, passes) => passes.map(([k, to]) => ({ t: 'stylus', needle: k * r, speed: 320, rest: 0.1, pts: curve(f, 0, to, 14) }));
     const pull = (f, r, k) => [{ t: 'drop', at: f(0), r, ...G }, ...taper(f, r, [[k, 1]])];
     // a drop part way along f, drawn out both ways: to a long point at the end, and a shorter one back at the start
-    const blade = (f, m, r) => [{ t: 'drop', at: f(m), r, ...G }, ...taper(u => f(m + (1.06 - m) * u), r, [[1.2, 0.45], [0.7, 0.8], [0.4, 1], [0.2, 1.1]]), ...taper(u => f(m * (1 - u)), r, [[1.2, 0.6], [0.6, 1]])];
+    const blade = (f, m, r) => [{ t: 'drop', at: f(m), r, ...G }, ...taper(u => f(m + (1.06 - m) * u), r, [[1.2, 0.45], [0.7, 0.8], [0.4, 1.1]]), ...taper(u => f(m * (1 - u)), r, [[1.2, 0.6], [0.6, 1]])];
     const heads = [   // [the calyx (ref px), which way the head faces, size, paints: dark, mid, pale, fringe]
       [[137, 225], -55, 52, [[6, -14], [6, -6], [6, 20], [6, -16]]], [[224, 193], 45, 56, [[1, -8], 1, [2, -6], [1, -14]]], [[252, 279], 92, 44, [[8, -4], 8, [8, 14], 9]]];
     const BUD = [148, 311], BASE = [181, 470];
@@ -1199,7 +1199,7 @@ const REPLAYS = [
     return [
       ...stems.flatMap(f => [{ t: 'drop', at: f(0), r: 3.5, ...G }, ...taper(f, 3.5, [[1.2, 0.3], [0.8, 0.6], [0.5, 0.85], [0.3, 1]])]),
       ...LEAVES.flatMap(l => blade(leaf(l), 0.6, 6)),
-      ...(() => { const f = B([181, 474], [181, 494], [180, 510], [175, 524]); return [{ t: 'drop', at: f(0), r: 4.5, ...G }, ...taper(f, 4.5, [[1.2, 0.4], [0.7, 0.75], [0.4, 1]])]; })(),          // the root
+      ...(() => { const f = B([181, 474], [181, 494], [180, 510], [175, 524]); return [{ t: 'drop', at: f(0), r: 4.5, ...G }, ...taper(f, 4.5, [[1.2, 0.4], [0.7, 1]])]; })(),          // the root
       { t: 'wait', s: 0.6 },
       ...heads.flatMap(([c, deg, L, paints], i) => { const a = deg * Math.PI / 180, p = T(c); return carnation([p[0] + Math.sin(a) * L * 0.1, p[1] - Math.cos(a) * L * 0.1], deg, L, paints, i * 1.9, {}); }),
       { t: 'wait', s: 0.8 },
