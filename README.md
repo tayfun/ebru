@@ -2,6 +2,8 @@
 
 Turkish paper marbling in the browser. Sprinkle paint on a tray of water, drop it, comb it, draw through it with a stylus, then lift the print as a PNG.
 
+Try it at https://tayfunsen.com/ebru
+
 The whole app is one file, `index.html`: no frameworks, no dependencies, no build step.
 
 ## Running
