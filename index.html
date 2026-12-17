@@ -1219,18 +1219,19 @@ const REPLAYS = [
       { t: 'trail', color: 0, pts: line(...T([236, 603]), ...T([272, 615]), 8), r: u => 0.9 + 5.6 * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.2)), 0.7) },
     ];
   })() },
-  { name: 'Çiçek', about: 'A flower on a pale combed ground: red drops one inside another, the rim drawn in with the needle into petals, a pale drop in the middle drawn in the same way into petals of its own, and a dark heart', palette: 5, seed: 17, ground: true, steps: (() => {
-    const S = [], C = [500, 310], RINGS = [[37, 1, -32], [74, 1, 4], [29, 1, -32], [64, 1, 4], [23, 1, -32], [58, 1, 12]], NP = 8, PH = -1.5707963267948966, RIM = 160, RIN = 88, PPASS = [[26, 0.5], [12, 1]], WR = 72, WLIGHT = 8, NW = 8, WPH = -1.5707963267948966, WR0 = 106, WR1 = 20, WPASS = [[5, 1]], HR = 16;
+  { name: 'Çiçek', about: 'A flower on a pale combed ground: red drops one inside another, dark and bright by turns, the rim notched with the needle into eight petals, a pale drop in the middle notched in the same way into petals of its own, and a dark heart', aboutTr: 'Açık renkli taranmış zeminde bir çiçek: iç içe atılmış, bir koyu bir açık kırmızı damlalar, kenarı biz ile içe çekilerek sekiz yaprağa bölünür; ortaya atılan açık renkli damla da aynı şekilde kendi yapraklarına ayrılır, en ortada koyu bir göbek', palette: 5, seed: 17, ground: true, steps: (() => {
+    const S = [], C = [500, 310];
     const ray = (a, r) => [C[0] + r * Math.cos(a), C[1] + r * Math.sin(a)];
-    // a notch drawn in towards the middle at each of n places round the flower: a broad needle a little way, finer ones further, so it closes to a point
+    // a notch drawn in towards the middle at each of n places round the flower: a broad needle a little way, a finer one further, so it closes to a point
     const notch = (n, a0, r0, r1, passes) => { for (let i = 0; i < n; i++) { const t = a0 + i * 2 * Math.PI / n; for (const [needle, k] of passes) S.push({ t: 'stylus', needle, speed: 300, rest: 0.08, pts: line(...ray(t, r0), ...ray(t, r0 + (r1 - r0) * k), 6) }); } };
     for (let i = 0; i < 8; i++) S.push(pass(i * 1.75));
     for (let i = 0; i < 4; i++) S.push({ t: 'comb', speed: 300, pts: line(120 + i * 253, -70, 124 + i * 253, 700, 16) });
-    for (const [r, color, light] of RINGS) S.push({ t: 'drop', at: C, r, color, light });
-    notch(NP, PH, RIM, RIN, PPASS);
-    S.push({ t: 'drop', at: C, r: WR, color: 3, light: WLIGHT });
-    notch(NW, WPH, WR0, WR1, WPASS);
-    S.push({ t: 'drop', at: C, r: HR, color: 0, light: -18 });
+    // each drop pushes the ones before it outward: the dark ones end up as thin bands at the rim, the last big red one is the body
+    for (const [r, light] of [[46, -34], [36, 0], [40, -34], [36, 2], [32, -34], [96, 8]]) S.push({ t: 'drop', at: C, r, color: 1, light });
+    notch(8, Math.PI / 8 - Math.PI / 2, 160, 72, [[12, 0.5], [6, 1]]);   // off the axes, where the combed ground would make the notches uneven
+    S.push({ t: 'drop', at: C, r: 72, color: 3, light: 8 });
+    notch(8, -Math.PI / 2, 80, 24, [[9, 0.25], [5, 1]]);
+    S.push({ t: 'drop', at: C, r: 20, color: 0, light: -40 });
     return S;
   })() },
   { name: 'Kalpler', about: 'Hearts on a pale gel-git ground: five nested drops, each split by one stroke drawn straight through it', aboutTr: 'Açık renkli gel-git zeminde kalpler: iç içe beş damla, her biri ortasından geçen tek bir çizgiyle ikiye ayrılır', palette: 5, seed: 12, ground: true, steps: [
