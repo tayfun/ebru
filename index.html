@@ -1174,6 +1174,7 @@ const REPLAYS = [
     const FOOT = T([262, 913]), NECK = T([330, 880]), MODE = 'mid2';
     const green = (f, r, R, over = 0, UM = 0.5, mode = MODE) => { const a = f(0.97), b = f(1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, end = [b[0] + (b[0] - a[0]) / l * over, b[1] + (b[1] - a[1]) / l * over];
       const up = (u0, RR = R) => ({ t: 'stylus', needle: RR, speed: 520, rest: 0.1, pts: [...curve(f, u0, 1, 22), end] }), down = u0 => ({ t: 'stylus', needle: R, speed: 520, rest: 0.1, pts: curve(f, u0, -0.02, 16) });
+      if (mode === 'pull') return [{ t: 'drop', at: f(UM), r, color: 0 }, up(UM)];      // the needle starts in the middle of the drop and carries its paint out to a point
       if (mode === 'root') return [{ t: 'drop', at: f(0.05), r, color: 0 }, up(0.03)];
       if (mode === 'beads') { const out = []; let len = 0; for (let i = 0; i < 40; i++) { const p = f(i / 40), q = f((i + 1) / 40); len += Math.hypot(q[0] - p[0], q[1] - p[1]); }
         for (let u = 0; u <= 1;) { const rr = 0.4 + r * 0.17 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 1.5); out.push({ t: 'drop', bead: true, quick: true, at: f(u), r: rr, color: 0 }); u += 1.3 * rr / len; }
@@ -1183,12 +1184,12 @@ const REPLAYS = [
     const blade = (c, d) => bez3(FOOT, NECK, T(c), T([350 + (d[0] - 350) * 1.3, 620 + (d[1] - 620) * 1.25]));
     const stemLine = (e, ax, b, c1, k) => { const D = Math.hypot(b[0] - e[0], b[1] - e[1]), s = bez3(b, c1, [e[0] + ax[0] * D * k, e[1] + ax[1] * D * k], e), q = [b[0] - (c1[0] - b[0]) * 0.5, b[1] - (c1[1] - b[1]) * 0.5];
       return u => { if (u >= 0.3) return s((u - 0.3) / 0.7); const v = u / 0.3, w = 1 - v; return [w * w * FOOT[0] + 2 * w * v * q[0] + v * v * b[0], w * w * FOOT[1] + 2 * w * v * q[1] + v * v * b[1]]; }; };
-    const stem = (e, ax, b, c1, k) => { const f = stemLine(e, ax, b, c1, k), z = Math.min(1, Math.max(0.55, Math.hypot(b[0] - e[0], b[1] - e[1]) / 250)), g = green(f, 4.0 * z, 5, 26); const out = [g[0], g[1]]; for (const u of [0.42, 0.5, 0.57, 0.64, 0.71, 0.78, 0.84, 0.9, 0.95]) out.push({ t: 'drop', at: f(u), r: 1.3 * z, color: 0 }, { t: 'stylus', needle: 4, speed: 520, rest: 0.08, pts: curve(f, u, Math.min(1, u + 0.2), 8) }); out.push({ ...g[2], needle: 4 }); return out; };
+    const stem = (e, ax, b, c1, k) => { const f = stemLine(e, ax, b, c1, k), z = Math.min(1, Math.max(0.55, Math.hypot(b[0] - e[0], b[1] - e[1]) / 250)); return [...green(u => f(0.04 + u * 0.52), 2.4 * z, 6, 0, 0, 'pull'), ...green(u => f(0.5 + u * 0.5), 2.4 * z, 6, 50, 0, 'pull')]; };
     return [
-      ...tips.flatMap(([c, d, r], i) => !(i % 2 === 0) || i > 20 ? [] : green(blade(c, d), r * 1.05, 6, 55, 0.57 + 0.06 * (i % 4))),
+      ...tips.flatMap(([c, d, r], i) => ![0, 4, 6, 8, 10].includes(i) ? [] : green(blade(c, d), r * 0.9, 7, 0, 0.05, 'pull')),
       ...stem(T([271, 615]), [0.82, 0.57], T([346, 800]), T([336, 720]), 0.28),
       ...heads.flatMap(([p, , , o, c1, k], i) => { const a = o.cal * Math.PI / 180, ax = [Math.sin(a), -Math.cos(a)], q = T(p); return stem([q[0] + ax[0] * 0.49 * L, q[1] + ax[1] * 0.49 * L], ax, T([[340, 358, 345, 354][i], 800]), T(c1), k); }),
-      ...tips.flatMap(([c, d, r], i) => !(i % 2 === 1) || i > 20 ? [] : green(blade(c, d), r * 1.05, 6, 55, 0.45 + 0.05 * (i % 4))),
+      ...tips.flatMap(([c, d, r], i) => ![1, 2, 5, 7, 9].includes(i) ? [] : green(blade(c, d), r * 0.9, 7, 0, 0.05, 'pull')),
       { t: 'stylus', needle: 6, speed: 420, rest: 0.2, pts: curve(u => { const w = 1 - u, a = T([356, 700]), q = T([352, 905]); return [w * w * a[0] + 2 * w * u * q[0] + u * u * FOOT[0], w * w * a[1] + 2 * w * u * q[1] + u * u * FOOT[1]]; }, 0, 1.12, 20) },
       { t: 'stylus', needle: 3, speed: 420, rest: 0.2, pts: curve(u => [FOOT[0] + 10 - 40 * u, FOOT[1] - 1 - 12 * u * u], 0, 1, 10) },      // and its tip drawn out fine      // the foot gathered and swept out to the left
       { t: 'wait', s: 0.6 },
