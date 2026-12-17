@@ -10,7 +10,7 @@ These come from rebuilding Karanfiller (see `needleDrag` in index.html).
 - A stroke that starts below a drop and runs through it splits the drop into a hollow outline. A needle narrower than the drop barely stretches it.
 - After a pull has carried the drop away, a second pull from the same spot draws nothing. Splitting one long blade across several small drops doesn't work either: use one bigger drop with a broader needle.
 - A needle drags all paint within about two reaches of it. Any later stroke that passes through or beside finished paint tears it into forks and hollow strands. Lay first whatever later strokes would have to cross (Karanfiller: stems before blades, blades from the centre outwards). Start pulls where the paths have already separated, not at a shared base.
-- A replay needle stroke starts at the first point with the picture's own paint within reach (`wetSpan`), and is skipped if it never meets any. Still, don't write strokes that run through bare water: the needle is seen moving and nothing happens. Check a replay with the likeness skill's `probe.js` (see its SKILL.md).
+- A replay needle stroke starts at the first point with the picture's own paint within reach (`wetSpan`), and is skipped if it never meets any. Still, don't write strokes that run through bare water: the needle is seen moving and nothing happens. Touching the paint isn't enough either: a stroke has to move it visibly, about 3 px or more. Check a replay with the likeness skill's `probe.js` (see its SKILL.md).
 - To find which steps cause damage, render the parts alone in stages: `likeness.py render --part "REPLAYS.find(r => r.name === 'X').steps.slice(0, n)"`.
 
 ## Likeness checks
