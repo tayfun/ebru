@@ -145,6 +145,7 @@ const PALETTES = [
   { name: 'Tavus',     speck: [4, 1, 2, 4, 3], flat: 0.3, c: ['#145234', '#c48f1f', '#1b7480', '#1a2f86', '#efe2c0', '#0b1322', '#6e3214'], ground: [[5, .7], [2, .2, .4], [6, .06, .4], [5, .3, .6]] },
   { name: 'Nilüfer',   speck: [6, 2, 0, 6, 4], flat: 0.3, c: ['#0f3a22', '#d9531e', '#f2ede0', '#1d1a18', '#e07f98', '#0e3a40', '#2f7a78', '#d8a72a'], ground: [[5, .7], [6, .18, .45], [5, .3, .6]] },
   { name: 'Erguvan',   speck: [6, 3, 1, 6, 5], flat: 0.3, c: ['#2e2119', '#a3245f', '#d4528f', '#f2a7c9', '#6f8a3a', '#efe8da', '#b9c4c6', '#6b1a3e'], ground: [[5, .8], [6, .22, .6], [5, .4, .6]] },
+  { name: 'Tavus 2',   speck: [1, 0, 2, 5, 3], flat: 0.5, c: ['#d8cf9f', '#858c72', '#1d3b5c', '#1c3fb8', '#7a2e14', '#4fb8b0', '#f1efe6', '#101418', '#3a64d8', '#9cc6d6'], ground: [[0, .3], [1, .7, .45], [0, .3, .25], [1, .4, .3]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1373,6 +1374,52 @@ const REPLAYS = [
     for (const a of [-40, -20, 0, 20, 40]) { const t = [hx + 2 + hr * 2.3 * Math.sin(a * Math.PI / 180), hy - hr * 0.8 - hr * 2.3 * Math.cos(a * Math.PI / 180)];
       S.push({ t: 'trail', quick: true, push: false, color: 2, light: 10, pts: line(hx + 2, hy - hr * 0.8, t[0], t[1], 4), r: () => 0.7 },
         { t: 'drop', quick: true, at: t, r: hr * 0.22, color: 2, light: 10 }, { t: 'drop', quick: true, at: t, r: hr * 0.11, color: 1 }); }
+    return S;
+  })() },
+  { name: 'Tavus 2', about: 'After a marbled peacock seen from the side, on a grey stone ground veined with cream: a bed of royal blue, aqua and navy plumes fanning out from the bird, combed into feathers with a stylus; then some thirty eyes, each a navy drop around a cobalt one with a rust drop set towards the bird and drawn into a point with a fine needle; last the bird, a cobalt head and a long neck sweeping down into the train, a white eye, a pale beak and a small crest', aboutTr: 'Yandan görünen bir tavus kuşu, krem damarlı gri battal zeminde: kuştan yelpaze gibi açılan saks mavisi, turkuaz ve lacivert tüylerden bir yatak, bizle taranıp tüye dönüşür; sonra otuz kadar göz, her biri kobalt bir damlayı saran lacivert bir damla, kuşa doğru konan kiremit bir damla ince bir bizle sivriltilir; en son kuş: kobalt bir baş, kuyruğa doğru kıvrılan uzun bir boyun, beyaz bir göz, solgun bir gaga ve küçük bir sorguç', palette: 15, seed: 11, ground: true, steps: (() => {
+    // after a marbled peacock seen from the side, its train cascading to the lower left and right. Coordinates are taken from that portrait picture (736 x 920) and set in the middle of the sheet
+    const S = [], P = (x, y) => [228 + 0.741 * x, -32 + 0.744 * y], K = 0.74, hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+    // the train: where the feathers lie, in the picture's coordinates
+    const TRAIN = [[300, 215], [230, 245], [150, 300], [70, 420], [10, 520], [20, 640], [40, 760], [70, 880], [200, 910], [400, 900], [600, 890], [730, 880], [735, 780], [700, 610], [600, 580], [550, 550], [515, 470], [470, 385], [420, 335], [340, 270]];
+    const inside = (x, y) => { let c = false; for (let i = 0, j = TRAIN.length - 1; i < TRAIN.length; j = i++) { const [xi, yi] = TRAIN[i], [xj, yj] = TRAIN[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    // first a bed of plumes all over the train: tapered strokes of royal blue, aqua and navy fanning out from the bird and drooping at their tips
+    const BED = { rays: 60, len: 70, gap: 40, w: 5 }, O0 = [400, 230];
+    for (let k = 0; k < BED.rays; k++) { const a = (95 + (k + 0.5) * (200 / BED.rays)) * Math.PI / 180;
+      for (let s = 40 + (k % 3) * BED.gap / 3; s < 760; s += BED.gap) { const h = hash(k, s), L = BED.len * (0.8 + 0.4 * h), aa = a + (hash(s, k) - 0.5) * 0.12;
+        const at = u => { const d = s + L * u; return [O0[0] + d * Math.sin(aa), O0[1] - d * Math.cos(aa) + 0.0003 * d * d * u]; };
+        if (!inside(...at(0)) || !inside(...at(1))) continue;
+        S.push({ t: 'trail', quick: true, color: h < 0.32 ? 5 : h < 0.88 ? 8 : 2, pts: curve(at, 0, 1, 6).map(([x, y]) => P(x, y)), r: u => K * (0.6 + BED.w * Math.sin(Math.PI * Math.pow(u, 0.6))) }); } }
+    S.push({ t: 'wait', s: 0.3 });
+    // the feathers: thirty stylus strokes from the bird out to the hem of the train, combing the bed into plumes
+    const O = O0;
+    for (let k = 0; k < 30; k++) { const a = (95 + (k + 0.5) * (200 / 30)) * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a);
+      let s0 = 0, s1 = 0; for (let s = 0; s < 760; s += 4) if (inside(O[0] + dx * s, O[1] + dy * s)) { if (!s0) s0 = s; s1 = s; }
+      if (!s0) continue; s0 += 0.25 * (s1 - s0);
+      S.push({ t: 'stylus', w: 12, speed: 200, pts: curve(u => P(O[0] + dx * (s0 + (s1 - s0) * u), O[1] + dy * (s0 + (s1 - s0) * u)), 0, 1, 10) }); }
+    // the eyes: [x, y, size, the way the tail points (0 up, 90 right)]
+    const EYES = [[238, 282, 27, 80], [370, 333, 24, 0], [277, 340, 25, 70], [177, 340, 27, 75], [418, 348, 20, -20], [354, 392, 15, 10], [477, 413, 25, -30], [180, 433, 30, 45], [237, 430, 25, 15],
+      [330, 447, 27, 40], [67, 453, 28, 75], [417, 493, 25, 0], [350, 510, 22, 30], [47, 547, 42, 60], [263, 567, 30, 5], [430, 633, 27, -10], [157, 610, 27, 45], [667, 637, 38, -75], [520, 653, 32, -50],
+      [250, 660, 35, 10], [387, 720, 42, -5], [93, 763, 27, 50], [630, 777, 25, -40], [563, 827, 48, -35], [127, 840, 48, 30], [700, 837, 28, -35], [363, 847, 30, 0], [253, 853, 30, 10], [53, 673, 18, 60]];
+    // each eye a stack of drops: dark navy and cobalt, and a small rust drop set a little towards the bird
+    for (const [x, y, r, d] of EYES) { const a = d * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a);
+      for (const [color, f] of [[2, 1], [3, 0.7]]) S.push({ t: 'drop', at: P(x, y), r: Math.min(r, 40) * K * 0.7 * f, color });
+      S.push({ t: 'drop', at: P(x + dx * r * 0.3, y + dy * r * 0.3), r: Math.min(r, 40) * K * 0.7 * 0.3, color: 4 }); }
+    S.push({ t: 'wait', s: 0.4 });
+    // the needle, the eyes nearest the bird first: a fine stroke beyond each eye draws the plumes behind it towards the bird, and a finer one from the rust drop draws it into a point
+    const near = EYES.slice().sort((a, b) => Math.hypot(a[0] - O[0], a[1] - O[1]) - Math.hypot(b[0] - O[0], b[1] - O[1]));
+    for (const [x, y, r, d] of near) { const a = d * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), R = r * K * 0.7;
+      S.push({ t: 'stylus', needle: 1.2 * R, speed: 200, rest: 0.1, pts: curve(u => P(x + dx * r * (1.5 + 1.3 * u), y + dy * r * (1.5 + 1.3 * u)), 0, 1, 6) });
+      S.push({ t: 'stylus', needle: 0.75 * R, speed: 160, rest: 0.05, pts: curve(u => P(x + dx * r * (0.3 + 0.75 * u), y + dy * r * (0.3 + 0.75 * u)), 0, 1, 5) }); }
+    // the bird, laid last: the head, a long cobalt neck that swells into the breast and sweeps down into the train (laid over the paint, not pushing it), a white eye, a pale beak and a small crest
+    S.push({ t: 'wait', s: 0.4 });
+    const neck = [[366, 118], [352, 205], [358, 250], [380, 285], [420, 315], [460, 345], [490, 390], [505, 440], [507, 482]];
+    S.push({ t: 'drop', at: P(366, 118), r: 48 * K, color: 3 }, { t: 'drop', at: P(404, 124), r: 27 * K, color: 3 });
+    S.push({ t: 'trail', push: false, color: 3, pts: neck.map(([x, y]) => P(x, y)), r: u => K * (28 * (1 - u) + 20 * Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.15) / 0.6))) + 3) });
+    S.push({ t: 'trail', quick: true, push: false, color: 9, pts: [P(430, 122), P(445, 126), P(458, 131)], r: u => K * (7 * (1 - u) + 1) });
+    S.push({ t: 'trail', quick: true, push: false, color: 9, pts: [P(352, 118), P(362, 120), P(372, 119)], r: u => K * 4 * Math.sin(Math.PI * u) + 0.3 });
+    S.push({ t: 'drop', quick: true, at: P(381, 112), r: 11 * K, color: 6 }, { t: 'drop', quick: true, at: P(381, 112), r: 7 * K, color: 7 });
+    for (const [tx, ty] of [[325, 42], [334, 28], [347, 18], [358, 24], [364, 38]]) S.push({ t: 'trail', quick: true, push: false, color: 3, pts: [P(345, 78), P(tx, ty)], r: () => 1.2 },
+      { t: 'drop', quick: true, at: P(tx, ty), r: 5 * K, color: 3 });
     return S;
   })() },
   { name: 'Nilüfer', about: 'A koi pond: lily pads of deep green, each a drop notched with a fine needle, three lotuses of pink, white and gold rings with their petals cut in, and three koi circling the open water, each one drop with its patches laid on top and drawn out from the head along a curving spine by ever narrower needles, then split at the tail', aboutTr: 'Bir koi havuzu: koyu yeşil nilüfer yaprakları, her biri ince bir bizle oyulmuş bir damla; pembe, beyaz ve altın halkalardan, yaprakları kesilmiş üç nilüfer çiçeği; açık suda dönen üç koi balığı, her biri üstüne benekleri konmuş tek bir damla, kıvrık bir omurga boyunca giderek incelen bizlerle başından çekilir, sonra kuyruğu ikiye ayrılır', palette: 13, seed: 3, ground: true, steps: (() => { const FL = [[300,260,1],[560,90,7],[770,250,1],[250,400,7],[560,480,1],[700,590,7],[180,300,1],[820,380,7]]; const koi = (x, y, ang, r, o = {}) => { const S = [], a = ang * Math.PI / 180, d = [Math.cos(a), Math.sin(a)], n = [-d[1], d[0]];
