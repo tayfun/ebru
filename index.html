@@ -147,6 +147,7 @@ const PALETTES = [
   { name: 'Erguvan',   speck: [6, 3, 1, 6, 5], flat: 0.3, c: ['#2e2119', '#a3245f', '#d4528f', '#f2a7c9', '#6f8a3a', '#efe8da', '#b9c4c6', '#6b1a3e'], ground: [[5, .8], [6, .22, .6], [5, .4, .6]] },
   { name: 'Tavus 2',   speck: [1, 0, 2, 5, 3], flat: 0.5, c: ['#d8cf9f', '#858c72', '#1d3b5c', '#1c3fb8', '#7a2e14', '#4fb8b0', '#f1efe6', '#101418', '#3a64d8', '#9cc6d6'], ground: [[0, .3], [1, .7, .45], [0, .3, .25], [1, .4, .3]] },
   { name: 'Leylak',    speck: [8, 3, 8, 4, 3], flat: 0.25, c: ['#1d2c2e', '#33275f', '#6a5ca6', '#f1f2ea', '#b8bcae', '#8a9c8a', '#b4a9e0', '#3c4a32', '#8f9390'], ground: [[3, .25], [5, .4, .6], [4, .8, .62], [4, .7, .5], [5, .1, .35], [4, .5, .45]] },
+  { name: 'Hilal',     speck: [1, 2, 0, 1, 2], flat: 0.3, c: ["#1d2f66","#2a4384","#5a76b8","#f4dfae","#d9b45a","#060808","#0d1a12","#8ea3d0"], ground: [[0,0.9],[1,0.3,0.5],[0,0.3,0.6]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1519,6 +1520,39 @@ const REPLAYS = [
     for (const [a, c, b] of [[[388, 664], [338, 660], [287, 626]], [[408, 642], [452, 638], [491, 600]], [[394, 702], [345, 682], [299, 703]], [[397, 694], [428, 694], [452, 673]], [[407, 768], [440, 770], [456, 745]]]) S.push({ ...G, push: false, pts: curve(u => T([(1 - u) ** 2 * a[0] + 2 * u * (1 - u) * c[0] + u * u * b[0], (1 - u) ** 2 * a[1] + 2 * u * (1 - u) * c[1] + u * u * b[1]]), 0, 1, 12), r: u => 3.4 - 2 * u });
     // last, each leaf's foot nicked in a little round the end of its stalk, between the lobes
     for (const [b, t, r, o, bend] of LEAVES) { const f = path(b, t, bend); needle(0.15 * r, curve(f, -0.08, 0.18, 6), 200, 0.1); }
+    return S;
+  })() },
+  { name: 'Hilal', about: 'A crescent moon over the sea at night, on a deep blue stone ground: four rings laid one inside another for the halo, a cream drop with a drop of the sky set over it for the crescent, gold and cream stars; then ten bands of deep and pale blue across the bottom with the moon\'s path laid on them in cream, and the stylus drawn across in waves that comb them into swell and break the path into glints', aboutTr: 'Gece denizin üstünde bir hilal, koyu mavi battal zeminde: hale için iç içe dört halka, hilal için krem bir damla ve üstüne kaydırılmış gök renginde bir damla, altın ve krem yıldızlar; sonra altta koyu ve açık mavi on bant, üstünde kremle ayın yolu, ve dalgalar halinde çekilen bız, bantları kabarmaya, ayın yolunu pırıltılara böler', palette: 17, seed: 3, ground: true, steps: (() => {
+    const S = [];
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;     // the same sky every time
+    const M = [720, 150], MR = 46, cut = [M[0] + MR * 0.62, M[1] - MR * 0.25];
+    // the halo: four rings, one inside another, centred a little towards the lit side of the moon
+    const H = [M[0] + MR * 0.62 * 0.6, M[1] - MR * 0.25 * 0.6];
+    for (const [k, color, light] of [[1.22, 1, 2], [1.08, 2, -18], [0.94, 1, 4], [0.82, 2, -10]]) S.push({ t: 'drop', at: H, r: 64 * k, color, light });
+    // the moon: a cream drop, then a drop of the sky set off-centre over it, which leaves the crescent
+    S.push({ t: 'drop', at: M, r: MR, color: 3 }, { t: 'drop', at: cut, r: MR, color: 0 });
+    // stars, none too near the moon
+    for (let i = 0; i < 26; i++) { const p = [40 + rnd() * 920, 30 + rnd() * 330]; if (Math.hypot(p[0] - M[0], p[1] - M[1]) < MR * 1.8) continue;
+      S.push({ t: 'drop', quick: true, at: p, r: 1.4 + rnd() * 2.4, color: rnd() < 0.3 ? 4 : 3 }); }
+    // a loose arc of stars leading from the left up towards the moon
+    for (let i = 0; i < 11; i++) { const u = (i + 0.5) / 11, x = 260 + u * 380, y = 250 - 150 * Math.sin(u * 2.4) + (rnd() - 0.5) * 18; S.push({ t: 'drop', quick: true, at: [x, y], r: 2.2 + rnd() * 2.6, color: i % 2 ? 4 : 3 }); }
+    // the sea: ten bands of deep and pale blue laid across the lower part, the top one gently uneven
+    const top = 500, bot = 700, h = (bot - top) / 10, bands = [[0, -10], [7, -4], [1, -4], [2, 4], [0, -12], [7, -10], [1, -6], [2, -4]];
+    for (let i = 0; i < 10; i++) { const y = top + h * (i + 0.5), [color, light] = bands[i % bands.length];
+      S.push({ t: 'trail', push: false, color, light, pts: curve(u => [-40 + 1080 * u, y + (i ? 0 : 5 * Math.sin(u * 9 + 1))], 0, 1, 40), r: () => h * 0.62 }); }
+    // the moon's path: cream dashes under the moon, widening and scattering towards the viewer
+    for (let i = 0; i < 12; i++) { const u = i / 11, y = top + 10 + u * (bot - top - 24), x = 712 + (rnd() - 0.5) * 26 * (1 + u * 2), hw = 34 * (0.5 + u * 0.9) * (0.7 + rnd() * 1.2);
+      S.push({ t: 'trail', quick: true, push: false, color: 3, pts: line(x - hw, y, x + hw, y + 1, 8), r: v => 4.5 * Math.sin(Math.PI * Math.min(1, Math.max(0, v))) + 0.4 }); }
+    // fine pale threads for the crests
+    for (const y of [548, 620, 660]) S.push({ t: 'trail', quick: true, push: false, color: 7, light: 6, pts: curve(u => [-40 + 1080 * u, y + 3 * Math.sin(u * 13)], 0, 1, 50), r: () => 1.1 });
+    // then the stylus drawn across in waves, longer and deeper towards the front, which combs the bands and the moon's path into swell
+    for (const [y, a, f] of [[530, 5, 46], [565, 6, 40], [600, 7, 34], [640, 8, 28], [680, 9, 22]]) { const ph = rnd() * 6;
+      S.push({ t: 'stylus', w: 3, speed: 420, pts: curve(u => [-40 + 1080 * u, y + a * Math.sin(u * f + ph)], 0, 1, 140) }); }
+    // little clusters of stars, and a few bigger ones around the moon
+    for (const [cx, cy, n] of [[150, 90, 7], [330, 60, 5], [900, 330, 4], [80, 160, 4], [560, 60, 4]]) for (let i = 0; i < n; i++)
+      S.push({ t: 'drop', quick: true, at: [cx + (rnd() - 0.5) * 90, cy + (rnd() - 0.5) * 60], r: 1.5 + rnd() * 3, color: rnd() < 0.4 ? 4 : 3 });
+    for (let i = 0; i < 18; i++) { const a = rnd() * 6.283, d = 110 + rnd() * 260, p = [M[0] + Math.cos(a) * d * 1.6, M[1] + Math.sin(a) * d * 0.7];
+      if (p[1] > 400 || p[1] < 20 || p[0] < 30 || p[0] > 970) continue; S.push({ t: 'drop', quick: true, at: p, r: 3 + rnd() * 2.5, color: i % 3 ? 3 : 4 }); }
     return S;
   })() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
