@@ -30,7 +30,7 @@ Picking a colour swatch switches to the drop tool; the first swatch gives a new 
 
 ## Replays
 
-The Replay button lists paintings the app can make in front of you, from plain grounds (Gel-git, Taraklı, Şal, Bülbül yuvası) to flowers (Lale, Karanfil, Papatya, Gelincik) a peacock's fan and a peacock after a marbled original (Tavus, Tavus 2), a koi pond (Nilüfer), a Judas tree in bloom (Erguvan), lilac (Leylak) and a crescent moon over the sea (Hilal). Touch the tray at any point to take over.
+The Replay button lists paintings the app can make in front of you, from plain grounds (Gel-git, Taraklı, Şal, Bülbül yuvası) to flowers (Lale, Karanfil, Papatya, Gelincik) a peacock's fan and a peacock after a marbled original (Tavus, Tavus 2), a koi pond (Nilüfer), a Judas tree in bloom (Erguvan), lilac (Leylak) a crescent moon over the sea (Hilal) and a skyline of domes and minarets at sunset (Boğaz). Touch the tray at any point to take over.
 
 ## Menu, language and palette
 
