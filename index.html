@@ -54,7 +54,10 @@
   #about p { margin: 0 0 10px; }
   #about a { color: #e9c37a; }
   #about .close { margin: 6px 0 0 auto; min-width: 0; background: #fff1; }
-  #menu .item b { font-size: 14px; } #menu .item span { font-size: 12px; opacity: .75; font-weight: 400; }
+  #menu .grp { flex-direction: row; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 10px 12px; text-align: left; font-size: 14px; font-weight: 700; background: #fff1; flex-shrink: 0; }
+  #menu .grp b { flex: 1; } #menu .grp small { opacity: .6; font-weight: 500; } #menu .grp i { font-style: normal; opacity: .7; transition: transform .15s; } #menu .grp.open i { transform: rotate(90deg); }
+  #menu .grpItems { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 6px 8px; } #menu .grpItems[hidden] { display: none; }
+  #menu .item b { font-size: 14px; } #menu .item span { font-size: 12px; opacity: .75; font-weight: 400; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   #cur { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fffd; box-shadow: 0 0 0 1px #0007, 0 2px 6px #0006; pointer-events: none; opacity: 0; transition: opacity .25s; }
   .sw { width: 28px; height: 28px; min-width: 0; padding: 0; border-radius: 50%; opacity: 1; border: 2px solid #0000;
     box-shadow: inset 0 0 0 1px #0004, 0 1px 3px #0006; transition: transform .15s; }
@@ -2037,7 +2040,8 @@ function applyLang() {
   $('#more').title = T('moreTitle'); showMusic();
   const am = $('#aboutMusic'), wl = document.createElement('a'); wl.href = 'https://github.com/DominikScholz/walzer'; wl.target = '_blank'; wl.rel = 'noopener'; wl.textContent = 'Walzer';
   am.replaceChildren(T('aboutMusic')[0], wl, T('aboutMusic')[1]);
-  $('#menu').querySelectorAll('.item').forEach((b, i) => { b.lastChild.textContent = aboutOf(REPLAYS[i]); });
+  $('#menu').querySelectorAll('.item').forEach(b => { b.lastChild.textContent = b.title = aboutOf(REPLAYS[b.dataset.replay]); });
+  $('#menu').querySelectorAll('.grp').forEach((h, j) => { h.firstChild.textContent = lang === 'tr' ? REPLAY_GROUPS[j].tr : REPLAY_GROUPS[j].en; });
   buildSwatches();
 }
 function setLang(l) {
@@ -2115,12 +2119,36 @@ for (const b of document.querySelectorAll('#tools button')) b.onclick = () => se
 $('#pal').onclick = () => { palIdx = (palIdx + 1) % PALETTES.length; if (colorIdx >= PALETTES[palIdx].c.length) colorIdx = -1; buildSwatches(); try { localStorage.setItem('ebru.palette', PALETTES[palIdx].name); } catch (e) {} };
 $('#clear').onclick = () => clearTray();
 const menu = $('#menu');
-REPLAYS.forEach((d, i) => {
-  const b = document.createElement('button'); b.className = 'item';
-  b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = d.name; b.lastChild.textContent = aboutOf(d);
-  b.onclick = () => { menu.classList.remove('on'); startReplay(i); };
-  menu.appendChild(b);
+// the replay list is long, so it is kept in folding groups; only one is open at a time, at first the one with the painting last chosen
+const REPLAY_GROUPS = [
+  { en: 'Basic patterns', tr: 'Temel desenler', names: ['Gel-git', 'Taraklı', 'Şal', 'Dalga', 'Dört çizgi', 'Bülbül yuvası'] },
+  { en: 'Flowers', tr: 'Çiçekler', names: ['Lale', 'Papatya', 'Çiçek', 'Karanfil', 'Karanfiller', 'Gelincik', 'Gül', 'Leylak'] },
+  { en: 'Trees, leaves and fruit', tr: 'Ağaç, yaprak ve meyve', names: ['Erguvan', 'Sonbahar', 'Nar'] },
+  { en: 'Creatures', tr: 'Canlılar', names: ['Tavus', 'Tavus 2', 'Kelebek', 'Nilüfer', 'Denizanası'] },
+  { en: 'Scenes', tr: 'Manzaralar', names: ['Hilal', 'Boğaz'] },
+];
+{ const placed = new Set(REPLAY_GROUPS.flatMap(g => g.names)), more = REPLAYS.filter(d => !placed.has(d.name)).map(d => d.name);
+  if (more.length) REPLAY_GROUPS.push({ en: 'More', tr: 'Diğer', names: more }); }      // a new replay not yet given a group still shows up
+let openGroup = 0;
+function showGroup(gi) {
+  openGroup = gi;
+  menu.querySelectorAll('.grp').forEach((h, j) => { h.classList.toggle('open', j === gi); h.nextElementSibling.hidden = j !== gi; });
+}
+REPLAY_GROUPS.forEach((g, gi) => {
+  const h = document.createElement('button'); h.className = 'grp';
+  h.innerHTML = '<b></b><small></small><i>›</i>'; h.firstChild.textContent = lang === 'tr' ? g.tr : g.en; h.children[1].textContent = g.names.length;
+  h.onclick = e => { e.stopPropagation(); showGroup(openGroup === gi && !h.nextElementSibling.hidden ? -1 : gi); };
+  const box = document.createElement('div'); box.className = 'grpItems';
+  for (const name of g.names) {
+    const i = REPLAYS.findIndex(d => d.name === name), d = REPLAYS[i]; if (!d) continue;
+    const b = document.createElement('button'); b.className = 'item'; b.dataset.replay = i;
+    b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = d.name; b.lastChild.textContent = b.title = aboutOf(d);
+    b.onclick = () => { menu.classList.remove('on'); openGroup = gi; startReplay(i); };
+    box.appendChild(b);
+  }
+  menu.append(h, box);
 });
+showGroup(0);
 function placeMenu(menu = $('#menu'), btn = $('#replay')) {      // a list opens right above its button, kept inside the window
   const r = btn.getBoundingClientRect(), w = menu.offsetWidth;
   menu.style.margin = 0; menu.style.right = 'auto';
@@ -2128,7 +2156,7 @@ function placeMenu(menu = $('#menu'), btn = $('#replay')) {      // a list opens
   menu.style.bottom = innerHeight - r.top + 10 + 'px';
   menu.style.maxHeight = Math.max(120, r.top - 22) + 'px';
 }
-$('#replay').onclick = e => { e.stopPropagation(); if (menu.classList.toggle('on')) placeMenu(); };
+$('#replay').onclick = e => { e.stopPropagation(); if (menu.classList.toggle('on')) { showGroup(openGroup); placeMenu(); } };
 addEventListener('pointerdown', e => { if (!menu.contains(e.target) && !e.target.closest('#replay')) menu.classList.remove('on'); if (!opts.contains(e.target) && !e.target.closest('#more')) opts.classList.remove('on'); }); $('#save').onclick = save;
 const opts = $('#opts'), about = $('#about');
 $('#more').onclick = e => { e.stopPropagation(); menu.classList.remove('on'); if (opts.classList.toggle('on')) placeMenu(opts, $('#more')); };
