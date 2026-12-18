@@ -1244,19 +1244,23 @@ const REPLAYS = [
       { t: 'stylus', needle: 8, speed: 260, rest: 0.1, pts: curve(u => { const p = T([137, 302]), q = T([117, 286]); return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]; }, 0, 1, 8) },
     ];
   })() },
-  { name: 'Çiçek', about: 'A flower on a pale combed ground: red drops one inside another, dark and bright by turns, the rim notched with the needle into eight petals, a pale drop in the middle notched in the same way into petals of its own, and a dark heart', aboutTr: 'Açık renkli taranmış zeminde bir çiçek: iç içe atılmış, bir koyu bir açık kırmızı damlalar, kenarı biz ile içe çekilerek sekiz yaprağa bölünür; ortaya atılan açık renkli damla da aynı şekilde kendi yapraklarına ayrılır, en ortada koyu bir göbek', palette: 5, seed: 17, ground: true, steps: (() => {
-    const S = [], C = [500, 310];
-    const ray = (a, r) => [C[0] + r * Math.cos(a), C[1] + r * Math.sin(a)];
-    // a notch drawn in towards the middle at each of n places round the flower: a broad needle a little way, a finer one further, so it closes to a point
-    const notch = (n, a0, r0, r1, passes) => { for (let i = 0; i < n; i++) { const t = a0 + i * 2 * Math.PI / n; for (const [needle, k] of passes) S.push({ t: 'stylus', needle, speed: 300, rest: 0.08, pts: line(...ray(t, r0), ...ray(t, r0 + (r1 - r0) * k), 6) }); } };
+  { name: 'Çiçek', about: 'A flower on a pale combed ground: red drops one inside another, thin dark ones between broad ones, then pink and cream; eight deep notches drawn in towards the middle with ever finer needles turn the rings into pointed, banded petals, the upright ones a little longer, each tip drawn out with a fine needle; a blush drop in the middle, notched into petals of its own, a rose and wine eye and a ring of fine dots', aboutTr: 'Açık renkli taranmış zeminde bir çiçek: iç içe kırmızı damlalar, geniş olanların arasında ince koyu halkalar, sonra pembe ve krem; giderek incelen bizlerle ortaya doğru çekilen sekiz derin çentik halkaları sivri, yollu taç yapraklara çevirir, dikey olanlar biraz daha uzun, her ucu ince bir bizle çekilir; ortada pembe bir damla da kendi yapraklarına ayrılır, gül ve şarap renkli bir göz, çevresinde ince noktalar', palette: 5, seed: 17, ground: true, steps: (() => {
+    const S = [], C = [500, 310], N = 8;
+    const ray = (a, r) => [C[0] + r * Math.cos(a), C[1] + r * Math.sin(a)], at = (i, h = 0) => -Math.PI / 2 + (i + h) * 2 * Math.PI / N;
+    // a needle along a ray of the flower, from r0 towards r1 in passes: a broad needle a short way, finer ones further
+    const pull = (a, r0, r1, passes) => { for (const [needle, k] of passes) S.push({ t: 'stylus', needle, speed: 300, rest: 0.08, pts: line(...ray(a, r0), ...ray(a, r0 + (r1 - r0) * k), 6) }); };
     for (let i = 0; i < 8; i++) S.push(pass(i * 1.75));
     for (let i = 0; i < 4; i++) S.push({ t: 'comb', speed: 300, pts: line(120 + i * 253, -70, 124 + i * 253, 700, 16) });
-    // each drop pushes the ones before it outward: the dark ones end up as thin bands at the rim, the last big red one is the body
-    for (const [r, light] of [[46, -34], [36, 0], [40, -34], [36, 2], [32, -34], [96, 8]]) S.push({ t: 'drop', at: C, r, color: 1, light });
-    notch(8, Math.PI / 8 - Math.PI / 2, 160, 72, [[12, 0.5], [6, 1]]);   // off the axes, where the combed ground would make the notches uneven
-    S.push({ t: 'drop', at: C, r: 72, color: 3, light: 8 });
-    notch(8, -Math.PI / 2, 80, 24, [[9, 0.25], [5, 1]]);
-    S.push({ t: 'drop', at: C, r: 20, color: 0, light: -40 });
+    // each drop pushes the ones before it outward: thin dark ones become fine lines between the broad red bands
+    const rings = [[22, 1, -34], [77, 1, -4], [16, 1, -34], [67, 1, 4], [16, 1, -34], [54, 2, 0], [45, 2, 10], [32, 3, 6]];
+    for (const [r, color, light] of rings) S.push({ t: 'drop', at: C, r, color, light });
+    const R = Math.hypot(...rings.map(q => q[0]));                           // the outer edge once all the rings are down
+    for (let i = 0; i < N; i++) pull(at(i, 0.5), R * 1.25, R * 0.38, [[35, 0.45], [19, 0.75], [8, 1]]);      // deep notches: the rings fold into pointed petals
+    for (let i = 0; i < N; i++) pull(at(i), R * 0.7, R * 1.15 * (1 + 0.25 * Math.abs(Math.sin(at(i)))), [[9, 1]]);   // each tip drawn out, the upright ones further
+    S.push({ t: 'drop', at: C, r: 44, color: 2, light: 14 }, { t: 'drop', at: C, r: 26, color: 2, light: 4 });
+    for (let i = 0; i < N; i++) pull(at(i, 0.5), 70, 20, [[6, 1]]);
+    S.push({ t: 'drop', at: C, r: 18, color: 4, light: 0 }, { t: 'drop', at: C, r: 11, color: 1, light: -30 });
+    for (let i = 0; i < N; i++) S.push({ t: 'drop', quick: true, at: ray(at(i), 26), r: 1.3, color: 1, light: -40 });
     return S;
   })() },
   { name: 'Papatya', about: 'A daisy on a night ground: a ring of white drops each drawn in to the middle, a yellow centre, stem and leaves', aboutTr: 'Gece zemininde bir papatya: her biri ortaya doğru çekilmiş beyaz damlalardan bir halka, sarı bir göbek, sap ve yapraklar', palette: 4, seed: 8, ground: true, steps: [
