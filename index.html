@@ -142,7 +142,7 @@ const PALETTES = [
   { name: 'Buket',     speck: [10, 8, 9, 10, 3], flat: 0.08, c: ['#08100a', '#5c0a1c', '#d9508a', '#f8dbe2', '#d2581c', '#f4b650', '#520a36', '#a83a78', '#e2c5ac', '#dbbda3', '#eddcc8'], ground: [[10, .3], [8, .6, .7], [9, .6, .5], [8, .5, .35], [9, .4, .25], [10, .1, .08], [8, .3, .15]] },
   { name: 'Karanfil',  speck: [4, 3, 4, 3, 4], flat: 0.35, c: ['#0e5536', '#dc2320', '#f4aebb', '#a6c1ea', '#a2bee9', '#99b5e2', '#2b2380', '#eceaf6', '#efcd2c', '#3a2a12'], ground: [[3, .8], [4, .5, .9], [5, .45, .8], [3, .3, .6], [4, .25, .5]] },
   { name: 'Zeytin',    speck: [5, 3, 4, 5, 3], flat: 0.3, c: ['#0a0c08', '#7d0208', '#e06676', '#c8b25a', '#bba64f', '#f4ead0', '#2a0306'], ground: [[5, 0.22], [3, .8, 0.45], [4, .6, 0.405], [3, .45, 0.45], [4, .3, 0.36000000000000004]] },
-  { name: 'Tavus',     speck: [4, 1, 2, 4, 3], flat: 0.3, c: ['#145234', '#c48f1f', '#1b7480', '#1a2f86', '#efe2c0', '#0b1322', '#6e3214'], ground: [[5, .7], [2, .2, .4], [6, .12, .4], [5, .3, .6]] },
+  { name: 'Tavus',     speck: [4, 1, 2, 4, 3], flat: 0.3, c: ['#145234', '#c48f1f', '#1b7480', '#1a2f86', '#efe2c0', '#0b1322', '#6e3214'], ground: [[5, .7], [2, .2, .4], [6, .06, .4], [5, .3, .6]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1336,6 +1336,24 @@ const REPLAYS = [
     // the sepals: each a little drop at the foot of the bloom drawn out along a curve, two hugging the bloom, the rest hanging down
     for (const [c, bend, tip] of [[[228, 240], [195, 226], [172, 196]], [[234, 240], [290, 236], [322, 226]], [[226, 240], [205, 255], [188, 262]], [[238, 240], [262, 252], [278, 270]], [[232, 241], [234, 258], [236, 272]]]) sepal(c, bend, tip);
     for (const [c, bend, tip] of [[[88, 288], [80, 298], [76, 312]], [[91, 287], [106, 288], [120, 288]]]) sepal(c, bend, tip, 2.2);
+    return S;
+  })() },
+  { name: 'Tavus', about: 'A peacock’s fan on a midnight stone ground: three tiers of eyes, each a stack of drops (rust, gold, navy, turquoise, green, blue) set one inside the other, then pulled in towards the foot with a broad needle and a narrower one, which draws the rings into feathers', aboutTr: 'Gece mavisi battal zeminde bir tavus kuşunun kuyruğu: üç sıra göz, her biri iç içe damlatılmış damlalardan (kiremit, altın, lacivert, turkuaz, yeşil, mavi); önce geniş, sonra daha ince bir bizle köke doğru çekilir, halkalar tüye dönüşür', palette: 12, seed: 7, ground: true, steps: (() => {
+    // an original design, not after any picture. The fan opens from a foot below the middle of the sheet; R = how far from the foot, deg = the way it points (0 up)
+    const S = [], FOOT = [500, 650], at = (R, deg) => [FOOT[0] + R * Math.sin(deg * Math.PI / 180), FOOT[1] - R * Math.cos(deg * Math.PI / 180)];
+    // the tiers, outermost first: [distance, the way each eye points, size]. The two outermost eyes are a little smaller, so the arc closes softly
+    const tiers = [[500, [-60, -43, -26, -9, 9, 26, 43, 60], 1], [350, [-54, -36, -18, 0, 18, 36, 54], 0.75], [205, [-63, -38, -13, 13, 38, 63], 0.5]];
+    const size = (k, d) => Math.abs(d) > 55 ? k * 0.88 : k;
+    // one eye: each drop pushes the one before it out into a ring.  [paint, radius]: rust, gold, a thin navy line, turquoise, green, green, blue and a pale glint
+    const rings = [[6, 34], [1, 32], [5, 26.5], [2, 25], [0, 19], [0, 16], [3, 13], [4, 4]];
+    S.push({ t: 'drop', at: FOOT, r: 22, color: 2 }, { t: 'drop', at: FOOT, r: 12, color: 5 });      // a dark turquoise knot at the foot
+    for (const [R, degs, k] of tiers) for (const d of degs) for (const [color, r] of rings) S.push({ t: 'drop', at: at(R, d), r: r * size(k, d), color });
+    S.push({ t: 'wait', s: 0.4 });
+    // the needle, the innermost tier first so no stroke crosses a finished feather: a broad needle from the eye's centre carries the whole eye in towards the foot,
+    // then a narrower one from where it stopped draws its lower end out into the feather's stalk and leaves the blue in a long point
+    for (const [R, degs, k] of tiers.slice().reverse()) for (const d of degs) { const q = size(k, d);
+      S.push({ t: 'stylus', needle: 100 * q, speed: 240, rest: 0.1, pts: curve(u => at(R - 140 * q * u, d), 0, 1, 10) });
+      S.push({ t: 'stylus', needle: 45 * q, speed: 200, rest: 0.1, pts: curve(u => at(R - (110 + 90 * u) * q, d), 0, 1, 8) }); }
     return S;
   })() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
