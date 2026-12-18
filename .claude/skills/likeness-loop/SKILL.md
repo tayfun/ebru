@@ -19,7 +19,7 @@ The tool drives this app's globals (`REPLAYS`, `startReplay`, `replay`, `render`
 6. **Render fast.** The default skips drawing during the replay and cuts pauses once the water is still (about 25 s for a full painting, against 60 s). Use `--faithful` and `--dsf 2` only for the last check before reporting.
 7. **Stop at a plateau.** After each round run `record --champion X --challengers ... --winner Y`. When it prints STOP (champion unbeaten for 3 rounds), stop iterating and tell the user the plateau and its likely cause.
 
-8. **No idle needle strokes.** `render --part "<steps>" --pre .claude/skills/likeness-loop/probe.js` adds a `probe` list to the JSON, one entry per needle stroke: `move` is the furthest it moved any of the picture's paint. Under about 3 px the user sees the needle move and nothing happen, and objects to it. Touching paint is not enough: check `move`.
+8. **No idle needle strokes.** `render --part "<steps>" --pre .claude/skills/likeness-loop/probe.js` (or a whole `--replay`) adds `probe` to the JSON, one entry per needle step: `move` is the furthest it moved any of the picture's paint in a frame, `head` and `tail` the px at its start and end that moved nothing. Under about 3 px of move, or a head or tail over about 10 px, the user sees the needle stirring nothing, and objects to it. Touching paint is not enough, and neither is moving it somewhere along the stroke: check all three.
 
 ## One round
 

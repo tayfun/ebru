@@ -1198,7 +1198,8 @@ const REPLAYS = [
     const cup = (c, deg, r) => { const p = T(c), a = deg * Math.PI / 180, ax = [Math.sin(a), -Math.cos(a)];
       return [{ t: 'drop', at: p, r, ...G }, ...[-28, 28].map(d => { const b = (deg + d) * Math.PI / 180, u = [Math.sin(b), -Math.cos(b)]; return { t: 'stylus', needle: 4, speed: 260, rest: 0.1, pts: curve(k => [p[0] + u[0] * r * (0.55 + 0.9 * k), p[1] + u[1] * r * (0.55 + 0.9 * k)], 0, 1, 8) }; })]; };
     return [
-      ...stems.flatMap(f => [{ t: 'drop', at: f(0), r: 3.5, ...G }, ...taper(f, 3.5, [[1.2, 0.3], [0.8, 0.6], [0.5, 0.85], [0.3, 1]])]),
+      // the finer passes end where the green runs out: further on they would be stirring bare water
+      ...stems.flatMap((f, i) => [{ t: 'drop', at: f(0), r: 3.5, ...G }, ...taper(f, 3.5, [[1.2, 0.3], [0.8, [0.42, 0.6, 0.5, 0.6][i]], [0.5, [0.45, 0.7, 0.57, 0.64][i]], [0.3, [0.5, 0.72, 0.57, 0.67][i]]])]),
       ...LEAVES.flatMap(l => blade(leaf(l), 0.6, 6)),
       ...(() => { const f = B([181, 474], [181, 494], [180, 510], [175, 524]); return [{ t: 'drop', at: f(0), r: 4.5, ...G }, ...taper(f, 4.5, [[1.2, 0.4], [0.7, 1]])]; })(),          // the root
       { t: 'wait', s: 0.6 },
