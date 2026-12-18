@@ -1338,7 +1338,7 @@ const REPLAYS = [
     for (const [c, bend, tip] of [[[88, 288], [80, 298], [76, 312]], [[91, 287], [106, 288], [120, 288]]]) sepal(c, bend, tip, 2.2);
     return S;
   })() },
-  { name: 'Tavus', about: 'A peacock’s fan on a midnight stone ground: three tiers of eyes, each a stack of drops (rust, gold, navy, turquoise, green, blue) set one inside the other, then pulled in towards the foot with a broad needle and a narrower one, which draws the rings into feathers', aboutTr: 'Gece mavisi battal zeminde bir tavus kuşunun kuyruğu: üç sıra göz, her biri iç içe damlatılmış damlalardan (kiremit, altın, lacivert, turkuaz, yeşil, mavi); önce geniş, sonra daha ince bir bizle köke doğru çekilir, halkalar tüye dönüşür', palette: 12, seed: 7, ground: true, steps: (() => {
+  { name: 'Tavus', about: 'A peacock and its fan on a midnight stone ground: three tiers of eyes, each a stack of drops (rust, gold, navy, turquoise, green, blue) set one inside the other, then pulled in towards the foot with a broad needle and a narrower one, which draws the rings into feathers; then the bird in front, a pear of blue drops with a slender neck, a crested head and a gold beak', aboutTr: 'Gece mavisi battal zeminde bir tavus kuşu ve kuyruğu: üç sıra göz, her biri iç içe damlatılmış damlalardan (kiremit, altın, lacivert, turkuaz, yeşil, mavi); önce geniş, sonra daha ince bir bizle köke doğru çekilir, halkalar tüye dönüşür; önüne kuş konur: mavi damlalardan armut biçimli bir gövde, ince bir boyun, sorguçlu bir baş ve altın bir gaga', palette: 12, seed: 7, ground: true, steps: (() => {
     // an original design, not after any picture. The fan opens from a foot below the middle of the sheet; R = how far from the foot, deg = the way it points (0 up)
     const S = [], FOOT = [500, 650], at = (R, deg) => [FOOT[0] + R * Math.sin(deg * Math.PI / 180), FOOT[1] - R * Math.cos(deg * Math.PI / 180)];
     // the tiers, outermost first: [distance, the way each eye points, size]. The two outermost eyes are a little smaller, so the arc closes softly
@@ -1354,6 +1354,19 @@ const REPLAYS = [
     for (const [R, degs, k] of tiers.slice().reverse()) for (const d of degs) { const q = size(k, d);
       S.push({ t: 'stylus', needle: 100 * q, speed: 240, rest: 0.1, pts: curve(u => at(R - 140 * q * u, d), 0, 1, 10) });
       S.push({ t: 'stylus', needle: 45 * q, speed: 200, rest: 0.1, pts: curve(u => at(R - (110 + 90 * u) * q, d), 0, 1, 8) }); }
+    // the bird at the foot of the fan, laid last so its drops press the small eyes aside: a round body and a smaller drop above it make a pear, a line of paint
+    // the neck, and a head with a pale eye stripe, a gold beak and a crest of five plumes tipped teal and gold
+    const hr = 19, head = [498, 425], by = 560, neckFoot = 505;
+    S.push({ t: 'wait', s: 0.4 }, { t: 'drop', at: [500, by], r: 36, color: 3 }, { t: 'drop', at: [500, by - 30], r: 24, color: 3 }, { t: 'drop', at: [500, by + 10], r: 22, color: 3, light: -6 });
+    S.push({ t: 'trail', color: 3, pts: curve(u => [500 + (head[0] - 500) * u - 5 * Math.sin(Math.PI * u), neckFoot - (neckFoot - head[1] - hr * 0.5) * u], 0, 1, 14), r: u => 6 + 7 * Math.pow(1 - u, 2) });
+    const [hx, hy] = head;
+    S.push({ t: 'drop', at: head, r: hr, color: 3 },
+      { t: 'trail', quick: true, push: false, color: 4, pts: line(hx - hr * 0.75, hy - hr * 0.2, hx + hr * 0.55, hy - hr * 0.1, 4), r: u => 0.4 + hr * 0.13 * Math.sin(Math.PI * u) },
+      { t: 'trail', quick: true, push: false, color: 5, pts: line(hx - hr * 0.42, hy - hr * 0.2, hx - hr * 0.35, hy - hr * 0.2, 1), r: () => hr * 0.11 },
+      { t: 'trail', quick: true, push: false, color: 1, pts: line(hx - hr * 0.9, hy + hr * 0.1, hx - hr * 1.6, hy + hr * 0.3, 3), r: u => hr * 0.22 * (1 - u) + 0.4 });
+    for (const a of [-40, -20, 0, 20, 40]) { const t = [hx + 2 + hr * 2.3 * Math.sin(a * Math.PI / 180), hy - hr * 0.8 - hr * 2.3 * Math.cos(a * Math.PI / 180)];
+      S.push({ t: 'trail', quick: true, push: false, color: 2, light: 10, pts: line(hx + 2, hy - hr * 0.8, t[0], t[1], 4), r: () => 0.7 },
+        { t: 'drop', quick: true, at: t, r: hr * 0.22, color: 2, light: 10 }, { t: 'drop', quick: true, at: t, r: hr * 0.11, color: 1 }); }
     return S;
   })() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
