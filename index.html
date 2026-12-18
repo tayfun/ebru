@@ -1192,37 +1192,7 @@ const REPLAYS = [
     ...Array.from({ length: 14 }, (_, i) => pass(i)),
     ...[0, 1, 2].map(i => ({ t: 'stylus', w: 13, speed: 420, pts: wobble(curve(y => [190 + i * 310 + Math.sin(y / 95 + i) * 60, y], i % 2 ? 650 : -30, i % 2 ? -30 : 650, 30), 5, i + 9) })),
   ] },
-  { name: 'Karanfil', about: 'A carnation on a pale combed ground: five passes of the stylus and the wide comb drawn once down the tray, then six red and pink drops one inside another, gathered at the foot with the needle into a fan, the rim nicked into a fringe and cut into ragged petals; long leaves each drawn out of a drop, a hair-thin stem, a green calyx and a bud', aboutTr: 'Açık renkli taraklı zeminde bir karanfil: bizle beş geçiş ve tekne boyunca bir kez çekilen geniş tarak; ardından iç içe altı kırmızı ve pembe damla bizle dipte toplanıp yelpaze olur, kenarı çentiklenerek saçaklanır ve taç yapraklara ayrılır; her biri bir damladan çekilen uzun yapraklar, incecik bir sap, yeşil bir çanak ve bir tomurcuk', palette: 6, seed: 4, ground: true, steps: (() => {
-    const S = [], H = [420, 105], K = 0.8, T = -0.6, FOOT = [505, 562], GREEN = { color: 0, light: -14 };
-    // the head is laid out upright round H, x across and y down towards the calyx, then leant over by T
-    const hp = (x, y) => [H[0] + K * (x * Math.cos(T) - y * Math.sin(T)), H[1] + K * (x * Math.sin(T) + y * Math.cos(T))];
-    // one needle stroke from a towards b, stopping k of the way
-    const stroke = (needle, a, b, k = 1) => S.push({ t: 'stylus', needle, speed: 300, rest: 0.08, pts: line(a[0], a[1], a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, 6) });
-    // a point drawn out along f in passes: a broad needle a short way, finer ones further
-    const taper = (f, passes) => { for (const [needle, k] of passes) S.push({ t: 'stylus', needle, speed: 300, rest: 0.1, pts: curve(f, 0, k, 10) }); };
-    for (let i = 0; i < 5; i++) S.push(pass(i * 2.8));
-    S.push({ t: 'wide', speed: 260, pts: curve(u => [500 + 38 * Math.sin(u * 7.85), -70 + 770 * u], 0, 1, 30) });
-    for (const [r, color, light] of [[40, 1, -20], [30, 2, 0], [34, 1, -10], [26, 2, 6], [30, 1, -20], [22, 1, 0]]) S.push({ t: 'drop', at: H, r: r * K, color, light });
-    const B = hp(0, 56);                                                   // where the petals gather, under the head
-    for (const s of [-1, 1]) for (const [x, y, n, k] of [[112, 85, 34, 0.7], [118, 40, 22, 0.45]]) stroke(n * K, hp(s * x, y), B, k);   // the lower sides pushed in: a fan
-    for (const [n, k] of [[20, 0.5], [10, 1]]) stroke(n * K, hp(0, 14), hp(0, 76), k);                                                   // the middle drawn down into the calyx
-    for (const s of [-1, 1]) for (const [n, k] of [[22, 0.6], [12, 1]]) stroke(n * K, hp(s * 30, -30), hp(s * 70, -34), k);              // the top spread a little wider
-    for (let i = 1; i < 18; i++) { const a = -Math.PI * (-0.1 + 1.2 * i / 18); for (const [n, k] of [[5, 0.36]]) stroke(n * K, hp(95 * Math.cos(a), 95 * Math.sin(a)), B, k); }   // the fringe
-    for (const [a, k] of [[-0.14, 0.3], [-0.33, 0.42], [-0.5, 0.34], [-0.7, 0.44], [-0.88, 0.3]]) stroke(8 * K, hp(98 * Math.cos(a * Math.PI), 98 * Math.sin(a * Math.PI)), B, k);       // deeper, uneven cuts: ragged petals
-    // each leaf is a drop half way along its line, drawn out to the tip and back to the foot
-    for (const [tx, ty, cx, cy, r] of [[-135, 455, -70, 395, 10], [140, 410, 60, 350, 10], [-95, 330, -5, 340, 10], [120, 290, 15, 310, 11], [-40, 255, -5, 390, 10], [58, 215, 5, 360, 10]]) { const f = bez(FOOT, [500 + cx, cy], [500 + tx, ty]);
-      S.push({ t: 'drop', at: f(0.5), r, ...GREEN });
-      taper(v => f(0.5 + 0.5 * v), [[12, 0.45], [7, 0.8], [4, 1], [2, 1.1]]); taper(v => f(0.5 - 0.5 * v), [[12, 0.6], [6, 1]]); }
-    // the calyx first, then the stem from inside it along the same line, so the calyx's drop can't push the stem aside
-    S.push({ t: 'drop', at: hp(0, 72), r: 14, ...GREEN }); taper(u => hp(0, 72 + 75 * u), [[12, 0.5], [7, 1]]);
-    S.push({ t: 'trail', ...GREEN, pts: curve(bez(hp(0, 105), hp(0, 260), [FOOT[0], FOOT[1] - 120], FOOT), 0, 1, 24), r: u => 1.3 + 0.5 * u });
-    { const f = bez([415, 322], [455, 360], [499, 500]);                                                                         // the bud: its green cup and red tip, then its own stalk from inside the cup
-      S.push({ t: 'drop', at: f(0), r: 13, ...GREEN }); taper(u => f(0.16 * u), [[9, 1]]);
-      S.push({ t: 'drop', at: [402, 312], r: 9, color: 1, light: -10 }); taper(u => [402 - 20 * u, 312 - 18 * u], [[6, 1]]);
-      S.push({ t: 'trail', ...GREEN, pts: curve(f, 0.1, 1, 16), r: u => 2 }); }
-    return S;
-  })() },
-  { name: 'Karanfiller', about: 'Three carnations and a bud on a pale blue stone ground: purple, red and yellow heads, each a fan of fine lines of paint ruffled with the needle, set in a round green calyx; each stem is a green drop under its calyx drawn down into one stalk, and pointed leaves are drawn up and out of the stalk', aboutTr: 'Uçuk mavi battal zeminde üç karanfil ve bir tomurcuk: mor, kırmızı ve sarı çiçekler, her biri bizle kıvrılmış ince boya çizgilerinden bir yelpaze, yuvarlak yeşil bir çanağın içinde; her sap, çanağın altındaki yeşil bir damlanın aşağı, tek bir gövdeye çekilmesidir; sivri yapraklar gövdeden yukarı ve dışarı çekilir', palette: 10, seed: 31, ground: true, steps: (() => {
+  { name: 'Karanfil', about: 'Three carnations and a bud on a pale blue stone ground: purple, red and yellow heads, each a fan of fine lines of paint ruffled with the needle, set in a round green calyx; each stem is a green drop under its calyx drawn down into one stalk, and pointed leaves are drawn up and out of the stalk', aboutTr: 'Uçuk mavi battal zeminde üç karanfil ve bir tomurcuk: mor, kırmızı ve sarı çiçekler, her biri bizle kıvrılmış ince boya çizgilerinden bir yelpaze, yuvarlak yeşil bir çanağın içinde; her sap, çanağın altındaki yeşil bir damlanın aşağı, tek bir gövdeye çekilmesidir; sivri yapraklar gövdeden yukarı ve dışarı çekilir', palette: 10, seed: 31, ground: true, steps: (() => {
     const T = ([x, y]) => [500 + (x - 184) * 1.14, 310 + (y - 271) * 1.14];
     const B = (a, b, c, d) => bez3(T(a), T(b), T(c), T(d));
     // a point drawn out along f in passes: a broad needle a short way, finer ones further, each one going in where the last left the paint
@@ -2122,7 +2092,7 @@ const menu = $('#menu');
 // the replay list is long, so it is kept in folding groups; only one is open at a time, at first the one with the painting last chosen
 const REPLAY_GROUPS = [
   { en: 'Basic patterns', tr: 'Temel desenler', names: ['Gel-git', 'Taraklı', 'Şal', 'Dalga', 'Dört çizgi', 'Bülbül yuvası'] },
-  { en: 'Flowers', tr: 'Çiçekler', names: ['Lale', 'Papatya', 'Çiçek', 'Karanfil', 'Karanfiller', 'Gelincik', 'Gül', 'Leylak'] },
+  { en: 'Flowers', tr: 'Çiçekler', names: ['Lale', 'Papatya', 'Çiçek', 'Karanfil', 'Gelincik', 'Gül', 'Leylak'] },
   { en: 'Trees, leaves and fruit', tr: 'Ağaç, yaprak ve meyve', names: ['Erguvan', 'Sonbahar', 'Nar'] },
   { en: 'Creatures', tr: 'Canlılar', names: ['Tavus', 'Tavus 2', 'Kelebek', 'Nilüfer', 'Denizanası'] },
   { en: 'Scenes', tr: 'Manzaralar', names: ['Hilal', 'Boğaz'] },
