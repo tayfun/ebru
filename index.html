@@ -151,6 +151,7 @@ const PALETTES = [
   { name: 'Boğaz',     speck: [4, 7, 3, 6, 5], flat: 0.3, c: ['#050409', '#272a58', '#c2462c', '#e19a32', '#f6e3bf', '#93385a', '#e8b48a', '#cf7550', '#463566', '#7a5873'], ground: [[6, .8], [7, .25, .6], [6, .4, .6]] },
   { name: 'Denizanası', speck: [6, 3, 5, 6, 3], flat: 0.3, c: ["#0c2238","#071521","#1d4a66","#8fc9cf","#6a52a4","#c9577f","#f2e6cf","#e0784a","#2e2160","#2f6a8e","#e9a07c"], ground: [[0,1],[1,0.18,0.5],[0,0.2,0.6]] },
   { name: 'Sonbahar',  speck: [6, 3, 4, 6, 7], flat: 0.3, c: ['#101818', '#6a200c', '#bb6210', '#94680e', '#3a0c10', '#0f1b1e', '#e8d6b0', '#060b0b'], ground: [[0, .8], [5, .2, .3], [0, .4, .25], [7, .2, .25], [5, .1, .2]] },
+  { name: 'Nar',       speck: [5, 6, 3, 5, 4], flat: 0.3, c: ['#2a1a12', '#6e0f1a', '#b51d1f', '#e07a6a', '#22341d', '#ecdfc2', '#b9a07c', '#4a0a14', '#d9a548', '#46592b'], ground: [[5, .8], [6, .22, .6], [5, .4, .6]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1733,6 +1734,92 @@ return S.filter((_,i)=>![62,83,91,106].includes(i));})() },
       S.push({ t: 'trail', quick: true, push: false, color, light: -8, pts: curve(u => [x + Math.cos(sa + 0.35 * u * u) * s * (0.35 + 0.7 * u), y + Math.sin(sa + 0.35 * u * u) * s * (0.35 + 0.7 * u)], 0, 1, 12), r: u => 2.4 * (1 - 0.6 * u) * s / 120 });
     };
     for (const L of LEAVES) leaf(...L);
+    return S;
+  })() },
+  { name: 'Nar', about: "A pomegranate branch on a sand stone ground combed below into slow waves: slender olive leaves in sheaves, each a dark drop with a paler one inside drawn out to a point and back to its foot its paler heart showing down the middle; a ripe fruit of wine, scarlet and rose drops set one inside another towards the light, streaked round its curve with a fine needle and crowned with a small urn drawn back into it, its lobes flicked out; a second fruit cracked open on top, crimson seeds crowding one another into kernels in its blush pith, the torn rim nicked in; two scarlet blossoms of crinkled petals in fleshy calyxes, three buds, and the branch laid last, tapering from the foot, with lighter and darker bark along it", aboutTr: "Altta ağır dalgalarla taranmış kum rengi battal zeminde bir nar dalı: demet demet ince zeytin yeşili yapraklar, her biri içine daha açık bir damla konmuş koyu bir damla, bir uca ve dibine doğru çekilir, ortasında açık renkli özü görünür; ışığa doğru iç içe konan şarap, al ve gül renkli damlalardan olgun bir nar, ince bir bizle kavsi boyunca yollanır, ucuna geri çekilen küçük bir taç konur, dilimleri dışa açılır; üstünden çatlamış ikinci bir nar, pembe zarının içinde birbirini sıkıştırıp tanelere dönüşen kızıl çekirdekler, yırtık kenarı bizle çentilir; etli çanaklarında kırışık taç yapraklı iki al çiçek, üç tomurcuk ve en son dipten incelen, açık ve koyu kabuk çizgileriyle dal", palette: 21, seed: 5, ground: true, steps: (() => {
+
+    const S = [];
+    let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;     // the same branch every time
+    const needle = (n, pts, speed = 300, rest = 0.08) => S.push({ t: 'stylus', needle: n, speed, rest, pts });
+    const frame = (c, deg) => { const a = deg * Math.PI / 180, u = [Math.cos(a), Math.sin(a)], n = [-u[1], u[0]]; return (x, y) => [c[0] + u[0] * x + n[0] * y, c[1] + u[1] * x + n[1] * y]; };
+    // the branch: a spline through its nodes, zigzagging a little at each
+    const NODES = [[0, 650], [80, 540], [176, 446], [296, 360], [430, 296], [556, 252], [676, 236], [784, 250], [872, 284], [930, 318]];
+    const BR = u => { const m = NODES.length - 1, x = Math.min(m - 1e-6, Math.max(0, u * m)), i = Math.floor(x), t = x - i, p0 = NODES[Math.max(0, i - 1)], p1 = NODES[i], p2 = NODES[i + 1], p3 = NODES[Math.min(m, i + 2)];
+      return [0, 1].map(k => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t * t * t)); };
+    const side = (f, s) => u => { const p = f(u), q = f(Math.min(1, u + 0.004)), o = f(Math.max(0, u - 0.004)), l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1, k = s(u); return [p[0] - (q[1] - o[1]) / l * k, p[1] + (q[0] - o[0]) / l * k]; };
+    const wid = u => 15 * Math.pow(1 - u, 1.6) + 1.8 + 2 * Math.pow(Math.max(0, Math.sin(u * 28.3 - 0.4)), 6) * (1 - 0.6 * u);
+    // a fruit: a wine drop for the shadow, then scarlet, rose and blush drops one inside another, each set further towards the light
+    const fruit = (c, R) => { for (const [k, color, light, o] of [[1, 7, 0, -0.12], [0.92, 2, -6, 0.06], [0.6, 2, 2, 0.2], [0.3, 2, 9, 0.34]]) S.push({ t: 'drop', at: [c[0] - o * R, c[1] - o * R], r: R * k, color, light }); };
+    // its crown: a small wine drop with a red one inside, set just past the foot, drawn back into the fruit, its mouth nicked and its lobes flicked out
+    const crown = (c, R, deg, k = 1.68, rr = 0.26) => { const r = R * rr, Q = frame(frame(c, deg)(R * k, 0), deg);
+      for (const [kk, color, light, x] of [[1, 7, 4, 0], [0.6, 1, 0, 0.15]]) S.push({ t: 'drop', at: Q(x * r, 0), r: r * kk, color, light });
+      needle(r * 2.4, line(...Q(-0.3 * r, 0), ...Q(-1.6 * r, 0), 6), 280, 0.06);
+      needle(r * 0.14, line(...Q(1.9 * r, 0), ...Q(0.7 * r, 0), 4), 240, 0.04);
+      for (const s of [-1, 1]) needle(r * 0.22, line(...Q(0.2 * r, s * 0.8 * r), ...Q(1.3 * r, s * 1.8 * r), 4), 220, 0.04); };
+    // fine needle strokes round the fruit from stalk to crown streak its rings into a glossy skin
+    const meridians = (c, R, deg, ks, w) => { const P = frame(c, deg);
+      for (const k of ks) needle(w, curve(v => { const t = -0.95 + 1.9 * v; return P(t * R * 1.3, k * R * 1.3 * Math.sqrt(Math.max(0, 1 - t * t * 0.85))); }, 0, 1, 24), 300, 0.05); };
+    // a slender leaf: a dark green drop with a paler one inside, a third of the way out, drawn out to a point and back to its foot, with a paler heart
+    const leaf = (b, t, r, bend = 0, tone = 0, col = [4, 9]) => { const d = [t[0] - b[0], t[1] - b[1]], Ln = Math.hypot(...d), n = [-d[1] / Ln, d[0] / Ln];
+      const f = u => { const s = bend * Ln * u * u; return [b[0] + d[0] * u + n[0] * s, b[1] + d[1] * u + n[1] * s]; };
+      S.push({ t: 'drop', at: f(0.35), r, color: col[0], light: tone }, { t: 'drop', at: f(0.35), r: r * 0.5, color: col[1], light: tone - 2 });
+      for (const [k, from, to] of [[1.1, 0.35 + 0.4 * r / Ln, 0.66], [0.7, 0.58, 0.9], [0.35, 0.82, 1.0]]) needle(k * r, curve(f, from, to, 10), 300, 0.08);
+      for (const [k, from, to] of [[0.9, 0.35 - 0.4 * r / Ln, 0.1], [0.4, 0.14, -0.04]]) needle(k * r, curve(f, from, to, 8), 300, 0.08); };
+    const node = (u, fan) => { const p = BR(u), q = BR(u + 0.01), t0 = Math.atan2(q[1] - p[1], q[0] - p[0]);
+      for (const [ang, len, r, bend, tone] of fan) { const t = t0 + ang * Math.PI / 180; leaf([p[0] + Math.cos(t) * 2, p[1] + Math.sin(t) * 2], [p[0] + Math.cos(t) * len, p[1] + Math.sin(t) * len], r, bend, tone); } };
+    // a bud: wine, red and scarlet drops drawn back into an urn towards its stalk, its mouth nicked and its lobes flicked out
+    const bud = (c, r, deg) => { const P = frame(c, deg);
+      for (const [k, color, light, x] of [[1, 1, 0, 0], [0.75, 2, 4, 0.1], [0.42, 2, 14, 0.2]]) S.push({ t: 'drop', at: P(x * r, 0), r: r * k, color, light });
+      needle(r * 2.6, line(...P(-0.3 * r, 0), ...P(-1.44 * r, 0), 8), 300, 0.06); needle(r * 1.3, line(...P(-1.08 * r, 0), ...P(-2.4 * r, 0), 8), 300, 0.06);
+      needle(r * 0.12, line(...P(1.9 * r, 0), ...P(0.86 * r, 0), 4), 240, 0.04);
+      for (const s of [-1, 1]) needle(r * 0.18, line(...P(0.3 * r, s * 0.85 * r), ...P(1.4 * r, s * 1.7 * r), 4), 220, 0.04); };
+    // a blossom: a fan of crinkled scarlet petals, then its fleshy urn at the foot with the calyx lobes flicked out over the petals
+    const blossom = (p, deg, L, r, ph = 0, paints = [[1, 0], [2, 6], [2, 16], [1, -4]]) => { const a = (deg - 90) * Math.PI / 180, c = [p[0] - Math.cos(a) * r * 0.55, p[1] - Math.sin(a) * r * 0.55], P = frame(c, deg - 90);
+      S.push(...carnation(p, deg, L, paints, ph));
+      for (const [k, color, light, x] of [[1, 1, -2, 0], [0.7, 2, -2, 0.1]]) S.push({ t: 'drop', at: P(x * r, 0), r: r * k, color, light });
+      needle(r * 2.6, line(...P(-0.3 * r, 0), ...P(-1.6 * r, 0), 8), 300, 0.06); needle(r * 1.3, line(...P(-1.2 * r, 0), ...P(-2.6 * r, 0), 8), 300, 0.06);
+      for (const s of [-1, 1]) needle(r * 0.24, line(...P(0.25 * r, s * 0.8 * r), ...P(1.35 * r, s * 1.75 * r), 4), 220, 0.04); };
+
+    // first the stylus drawn through the lower part of the ground in slow waves
+    for (const [y, a, f, ph] of [[440, 8, 7, 0.5], [490, 11, 6.4, 2.1], [540, 13, 6, 4.2], [590, 15, 5.5, 1.2], [635, 16, 5, 3.3]]) S.push({ t: 'stylus', w: 8, speed: 380, pts: curve(u => [-40 + 1080 * u, y + a * Math.sin(u * f + ph) + 40 * u - 60 * (1 - u) * (1 - u)], 0, 1, 90) });
+    // leaves in sheaves at the nodes, of all sizes, laid first so the fruit pushes them aside
+    const G = [4, 9];
+    node(0.12, [[-88, 118, 11, 0.16, 0], [-50, 90, 9, -0.14, -6], [48, 108, 11, 0.14, -3], [92, 80, 9, -0.18, 4]]);
+    node(0.27, [[-72, 84, 9, -0.14, -4], [66, 122, 12, 0.16, 0], [102, 86, 9, -0.14, 6]]);
+    node(0.45, [[-108, 104, 11, -0.14, -4], [-66, 134, 12, 0.16, 0], [-34, 72, 8, -0.12, 6], [64, 90, 10, -0.16, 4]]);
+    node(0.73, [[-66, 120, 12, 0.14, 0], [-28, 82, 9, -0.16, -6], [46, 74, 9, -0.14, -3]]);
+    node(0.88, [[-78, 100, 10, 0.16, -4], [-38, 72, 8, -0.14, 6], [62, 92, 10, -0.14, 0], [98, 66, 8, 0.16, -6]]);
+    const F1 = [578, 376], R1 = 70, F2 = [810, 430], R2 = 44;
+    fruit(F1, R1); crown(F1, R1, 86, 1.6); meridians(F1, R1, 86, [-0.5, 0.05, 0.5], 3);
+    // the split fruit: the same rings, then its skin cracked open on the upper side: a blush drop packed with crimson seeds that crowd one another into kernels, each with a glint, and the torn rim nicked in with a needle
+    fruit(F2, R2);
+    const oa = -0.9, O = [F2[0] + Math.cos(oa) * R2 * 0.35, F2[1] + Math.sin(oa) * R2 * 0.35], RO = R2 * 0.6;
+    S.push({ t: 'drop', at: O, r: RO, color: 3, light: 6 });
+    const seeds = [], sp = RO * 0.36;
+    for (let i = 0; i < 3000 && seeds.length < 140; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * RO * 1.2, p = [O[0] + Math.cos(a) * d, O[1] + Math.sin(a) * d]; if (seeds.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > sp)) seeds.push([...p, sp * 0.7]); }
+    for (const [x, y, r] of seeds) S.push({ t: 'drop', quick: true, at: [x, y], r: r * (0.9 + rnd() * 0.25), color: rnd() < 0.2 ? 2 : 1, light: 2 + Math.round((rnd() - 0.5) * 12) });
+    for (const [x, y, r] of seeds) S.push({ t: 'drop', quick: true, at: [x - r * 0.35, y - r * 0.35], r: r * 0.17, color: 3, light: 16 });
+    for (let k = 0; k < 7; k++) { const a = oa + Math.PI + (k - 3) * 0.42; needle(4.5, line(O[0] + Math.cos(a) * RO * 2.3, O[1] + Math.sin(a) * RO * 2.3, O[0] + Math.cos(a) * RO * 1.25, O[1] + Math.sin(a) * RO * 1.25, 4), 240, 0.04); }
+    crown(F2, R2, 100, 1.6, 0.26);
+    blossom([866, 152], 26, 54, 18, 1.3);
+    blossom([322, 142], -18, 66, 21, 0.4);
+    { const e = BR(0.955), q = BR(0.945), t = Math.atan2(e[1] - q[1], e[0] - q[0]); bud([e[0] + Math.cos(t) * 34, e[1] + Math.sin(t) * 34], 15, t * 180 / Math.PI); }
+    bud([118, 392], 16, -150);
+    bud([214, 132], 14, -140);
+    // the branch, then the twigs and stalks, then fine lines of lighter and darker bark along it, marbled together by a needle
+    S.push({ t: 'trail', color: 0, light: -4, pts: curve(BR, 0, 0.955, 80), r: wid });
+    S.push({ t: 'trail', color: 0, light: 10, push: false, pts: curve(side(BR, u => -wid(u) * 0.15), 0, 0.93, 80), r: u => wid(u) * 0.55 });
+    const B = { t: 'trail', color: 0, push: false };
+    S.push({ ...B, pts: curve(bez3([438, 292], [400, 250], [370, 220], [346, 180]), 0, 1, 16), r: u => 5 - 2.5 * u });
+    S.push({ ...B, pts: curve(bez3([700, 236], [770, 220], [820, 200], [842, 184]), 0, 1, 14), r: u => 4.5 - 2 * u });
+    S.push({ ...B, pts: curve(bez3([352, 200], [320, 180], [270, 165], [236, 150]), 0, 1, 12), r: u => 3.2 - 1.4 * u });
+    S.push({ ...B, pts: curve(bez3([200, 432], [180, 420], [160, 412], [140, 402]), 0, 1, 10), r: u => 4 - 1.5 * u });
+    S.push({ ...B, pts: curve(bez3([560, 252], [578, 262], [584, 270], [582, 284]), 0, 1, 10), r: u => 4.2 - 1 * u });
+    S.push({ ...B, pts: curve(bez3([772, 244], [798, 262], [806, 290], [804, 336]), 0, 1, 12), r: u => 4 - 1 * u });
+    S.push({ ...B, quick: true, light: 14, pts: curve(side(BR, u => -wid(u) * 0.35), 0, 0.8, 60), r: u => 1.6 - 1.0 * u },
+      { ...B, quick: true, light: 8, pts: curve(side(BR, u => wid(u) * 0.3), 0.05, 0.6, 60), r: u => 1.2 - 0.6 * u },
+      { ...B, quick: true, light: -8, pts: curve(side(BR, u => wid(u) * 0.62), 0, 0.9, 60), r: u => 1.4 - 0.8 * u });
+    needle(2.5, curve(u => { const p = BR(u); return [p[0], p[1] + 2.5 * Math.sin(u * 70)]; }, 0, 0.8, 120), 300, 0.05);
     return S;
   })() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
