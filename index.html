@@ -36,11 +36,24 @@
   button small { font-size: 11px; font-weight: 600; }
   button.txt { flex-direction: row; min-width: 0; padding: 9px 12px; font-size: 12.5px; font-weight: 600; }
   #replay { flex-direction: column; gap: 2px; } #replay small { display: block; font-size: 10.5px; font-weight: 500; opacity: .8; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #replay small:empty { display: none; }
-  #menu { position: fixed; left: 0; right: 0; margin: 0 auto; width: min(360px, calc(100vw - 36px)); bottom: calc(92px + env(safe-area-inset-bottom));
+  #menu, #opts { position: fixed; left: 0; right: 0; margin: 0 auto; width: min(360px, calc(100vw - 36px)); bottom: calc(92px + env(safe-area-inset-bottom));
     display: none; flex-direction: column; gap: 2px; padding: 8px; border-radius: 16px; background: #1c1410ee; max-height: 60vh; overflow: auto;
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 30px #0008, inset 0 1px 0 #fff1; }
-  #menu.on { display: flex; }
-  #menu .item { flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px 12px; text-align: left; width: 100%; }
+  #menu.on, #opts.on { display: flex; }
+  #menu .item, #opts .item { flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px 12px; text-align: left; width: 100%; }
+  #opts { width: 230px; }
+  #opts .item { flex-direction: row; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+  #opts .item i { width: 16px; font-style: normal; text-align: center; opacity: .9; }
+  #opts hr { width: 100%; border: 0; border-top: 1px solid #fff2; margin: 4px 0; }
+  #more svg { width: 20px; height: 20px; }
+  #about { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #0007; z-index: 5; }
+  #about.on { display: flex; }
+  #about .card { width: min(440px, calc(100vw - 36px)); padding: 22px 24px 18px; border-radius: 18px; background: #1c1410f2; box-shadow: 0 12px 40px #000a, inset 0 1px 0 #fff1;
+    font-size: 14px; line-height: 1.55; font-weight: 400; user-select: text; -webkit-user-select: text; }
+  #about h2 { margin: 0 0 10px; font-size: 18px; font-weight: 700; }
+  #about p { margin: 0 0 10px; }
+  #about a { color: #e9c37a; }
+  #about .close { margin: 6px 0 0 auto; min-width: 0; background: #fff1; }
   #menu .item b { font-size: 14px; } #menu .item span { font-size: 12px; opacity: .75; font-weight: 400; }
   #cur { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fffd; box-shadow: 0 0 0 1px #0007, 0 2px 6px #0006; pointer-events: none; opacity: 0; transition: opacity .25s; }
   .sw { width: 28px; height: 28px; min-width: 0; padding: 0; border-radius: 50%; opacity: 1; border: 2px solid #0000;
@@ -71,7 +84,24 @@
     <button class="txt" id="replay" data-i18n-title="replayTitle"><span data-i18n="replay"></span><small id="replayName"></small></button>
     <button class="txt" id="clear" data-i18n="clear" data-i18n-title="clearTitle"></button>
     <button class="txt" id="save" data-i18n="save" data-i18n-title="saveTitle"></button>
-    <button class="txt" id="lang"></button>
+    <button id="more" aria-haspopup="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</div>
+<div id="opts" role="menu">
+  <button class="item" data-lang="en" lang="en"><i></i>English</button>
+  <button class="item" data-lang="tr" lang="tr"><i></i>Türkçe</button>
+  <hr>
+  <button class="item" id="music"><i></i><span data-i18n="music"></span></button>
+  <button class="item" id="whatsThis"><i>?</i><span data-i18n="whatsThis"></span></button>
+</div>
+<div id="about" role="dialog" aria-modal="true">
+  <div class="card">
+    <h2 data-i18n="aboutHead"></h2>
+    <p data-i18n="aboutWhat"></p>
+    <p data-i18n="aboutHow"></p>
+    <p id="aboutMusic"></p>
+    <p><a href="https://github.com/tayfun/ebru" target="_blank" rel="noopener" data-i18n="aboutSource"></a></p>
+    <button class="txt close" data-i18n="close"></button>
   </div>
 </div>
 <script>
@@ -1437,6 +1467,11 @@ const STR = {
     replaying: name => 'Replaying ' + name + ' · touch the tray to take over',
     finished: 'Finished · now try it yourself', over: 'Over to you',
     fresh: 'A fresh tray. Sprinkle some colour, then swirl it', saved: 'Print lifted · saved as ebru.png',
+    moreTitle: 'Menu', music: 'Music', musicOn: 'Music on (M)', musicOff: 'Music off (M)', whatsThis: 'What’s this?', close: 'Close',
+    aboutHead: 'Ebru, Turkish marbling',
+    aboutWhat: 'Ebru is the old Turkish art of painting on water: drops of paint float on a tray of thickened water, are drawn into patterns and flowers with a needle and comb, and are lifted off with a sheet of paper.',
+    aboutHow: 'This one is a single HTML file with no libraries. Every drop is a polygon that pushes the others aside as it spreads, a small fluid simulation carries the paint wherever the tools stir the water, and WebGL lights it through the rippling surface.',
+    aboutMusic: ['The music was composed with ', ', a small engine that plays songs written in a few lines of JavaScript.'], aboutSource: 'Source code on GitHub',
   },
   tr: {
     docTitle: 'Ebru · Suyun üstünde resim',
@@ -1452,6 +1487,11 @@ const STR = {
     replaying: name => name + ' yapılıyor · devralmak için tekneye dokun',
     finished: 'Bitti · şimdi sen dene', over: 'Sıra sende',
     fresh: 'Temiz bir tekne. Biraz renk serp, sonra biz ile döndür', saved: 'Kâğıt kaldırıldı · ebru.png olarak kaydedildi',
+    moreTitle: 'Menü', music: 'Müzik', musicOn: 'Müzik açık (M)', musicOff: 'Müzik kapalı (M)', whatsThis: 'Bu nedir?', close: 'Kapat',
+    aboutHead: 'Ebru, suyun üstünde resim',
+    aboutWhat: 'Ebru, suyun üstüne resim yapma sanatıdır: boya damlaları kitreli suyla dolu bir teknede yüzer, bizle ve tarakla desenlere, çiçeklere çekilir, sonra üstüne serilen bir kâğıtla kaldırılır.',
+    aboutHow: 'Bu ebru, kütüphanesiz tek bir HTML dosyasıdır. Her damla yayılırken ötekileri iten bir çokgendir; aletler suyu karıştırdıkça küçük bir akışkan benzetimi boyayı taşır, WebGL de onu dalgalanan yüzeyin ardından aydınlatır.',
+    aboutMusic: ['Müzik, birkaç satır JavaScript ile yazılan şarkıları çalan küçük bir motor olan ', ' ile bestelendi.'], aboutSource: 'GitHub’da kaynak kodu',
   },
 };
 // the browser's language until one is chosen; the choice is kept from then on
@@ -1467,8 +1507,10 @@ function applyLang() {
   document.documentElement.lang = lang; document.title = T('docTitle');
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = T(el.dataset.i18n);
   for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = T(el.dataset.i18nTitle);
-  const other = lang === 'tr' ? 'en' : 'tr', b = $('#lang');      // the button offers the other language, in that language
-  b.textContent = other.toUpperCase(); b.title = (other === 'tr' ? 'Türkçe' : 'English') + ' (L)'; b.lang = other;
+  for (const b of document.querySelectorAll('#opts [data-lang]')) b.firstChild.textContent = b.dataset.lang === lang ? '✓' : '';
+  $('#more').title = T('moreTitle'); showMusic();
+  const am = $('#aboutMusic'), wl = document.createElement('a'); wl.href = 'https://github.com/DominikScholz/walzer'; wl.target = '_blank'; wl.rel = 'noopener'; wl.textContent = 'Walzer';
+  am.replaceChildren(T('aboutMusic')[0], wl, T('aboutMusic')[1]);
   $('#menu').querySelectorAll('.item').forEach((b, i) => { b.lastChild.textContent = aboutOf(REPLAYS[i]); });
   buildSwatches();
 }
@@ -1476,6 +1518,26 @@ function setLang(l) {
   lang = l; try { localStorage.setItem('ebru.lang', l); } catch (e) {}
   applyLang(); say(hintFor(tool));
 }
+/* ---------- music: one loop composed with Walzer, played gaplessly through Web Audio once asked for ---------- */
+const MUSIC = { src: 'music.mp3', loop: 0 };      // loop: the exact length of one loop in seconds (0: the whole file)
+let music = null, musicOn = false;
+try { musicOn = localStorage.getItem('ebru.music') === 'on'; } catch (e) {}
+function showMusic() { const b = $('#music'); if (b) { b.firstChild.textContent = musicOn ? '♪' : ''; b.title = T(musicOn ? 'musicOn' : 'musicOff'); b.classList.toggle('on', false); } }
+async function startMusic() {
+  if (!music) {
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination);
+    music = { ac, gain, src: null, buf: null };
+    try { music.buf = await ac.decodeAudioData(await (await fetch(MUSIC.src)).arrayBuffer()); } catch (e) { music = null; musicOn = false; showMusic(); return; }
+  }
+  const m = music; if (m.ac.state === 'suspended') await m.ac.resume();
+  if (!musicOn) return;
+  if (!m.src) { m.src = m.ac.createBufferSource(); m.src.buffer = m.buf; m.src.loop = true; if (MUSIC.loop) m.src.loopEnd = Math.min(MUSIC.loop, m.buf.duration); m.src.connect(m.gain); m.src.start(); }
+  m.gain.gain.cancelScheduledValues(m.ac.currentTime); m.gain.gain.setTargetAtTime(0.8, m.ac.currentTime, 0.8);
+}
+function stopMusic() { const m = music; if (!m || !m.src) return; const s = m.src; m.src = null;
+  m.gain.gain.cancelScheduledValues(m.ac.currentTime); m.gain.gain.setTargetAtTime(0, m.ac.currentTime, 0.3); setTimeout(() => { try { s.stop(); } catch (e) {} }, 1500); }
+function toggleMusic() { musicOn = !musicOn; try { localStorage.setItem('ebru.music', musicOn ? 'on' : 'off'); } catch (e) {} showMusic(); say(T(musicOn ? 'musicOn' : 'musicOff')); if (musicOn) startMusic(); else stopMusic(); }
+if (musicOn) addEventListener('pointerdown', () => { if (musicOn && !(music && music.src)) startMusic(); }, { once: true });      // browsers let sound start only after a touch
 let hintTimer = 0;
 function say(text, ms = 2600) { hint.textContent = text; hint.classList.add('on'); clearTimeout(hintTimer); hintTimer = setTimeout(() => hint.classList.remove('on'), ms); }
 function setTool(t, quiet) {
@@ -1521,23 +1583,28 @@ REPLAYS.forEach((d, i) => {
   b.onclick = () => { menu.classList.remove('on'); startReplay(i); };
   menu.appendChild(b);
 });
-function placeMenu() {      // the list opens right above the Replay button, kept inside the window
-  const r = $('#replay').getBoundingClientRect(), w = menu.offsetWidth;
+function placeMenu(menu = $('#menu'), btn = $('#replay')) {      // a list opens right above its button, kept inside the window
+  const r = btn.getBoundingClientRect(), w = menu.offsetWidth;
   menu.style.margin = 0; menu.style.right = 'auto';
   menu.style.left = clamp(r.left + r.width / 2 - w / 2, 12, Math.max(12, innerWidth - w - 12)) + 'px';
   menu.style.bottom = innerHeight - r.top + 10 + 'px';
   menu.style.maxHeight = Math.max(120, r.top - 22) + 'px';
 }
 $('#replay').onclick = e => { e.stopPropagation(); if (menu.classList.toggle('on')) placeMenu(); };
-addEventListener('pointerdown', e => { if (!menu.contains(e.target) && !e.target.closest('#replay')) menu.classList.remove('on'); }); $('#save').onclick = save;
-$('#lang').onclick = () => setLang(lang === 'tr' ? 'en' : 'tr');
+addEventListener('pointerdown', e => { if (!menu.contains(e.target) && !e.target.closest('#replay')) menu.classList.remove('on'); if (!opts.contains(e.target) && !e.target.closest('#more')) opts.classList.remove('on'); }); $('#save').onclick = save;
+const opts = $('#opts'), about = $('#about');
+$('#more').onclick = e => { e.stopPropagation(); menu.classList.remove('on'); if (opts.classList.toggle('on')) placeMenu(opts, $('#more')); };
+for (const b of opts.querySelectorAll('[data-lang]')) b.onclick = () => { opts.classList.remove('on'); setLang(b.dataset.lang); };
+$('#music').onclick = () => { opts.classList.remove('on'); toggleMusic(); };
+$('#whatsThis').onclick = () => { opts.classList.remove('on'); about.classList.add('on'); };
+about.onclick = e => { if (e.target === about || e.target.closest('.close')) about.classList.remove('on'); };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase(), t = { 1: 'stylus', 2: 'comb', 3: 'sprinkle', 4: 'drop', 5: 'wide' }[k];
-  if (t) setTool(t); else if (k === 'c') clearTray(); else if (k === 'escape') { menu.classList.remove('on'); stopReplay(T('over')); } else if (k === 's') save(); else if (k === 'p') $('#pal').click(); else if (k === 'l') $('#lang').click();
+  if (t) setTool(t); else if (k === 'c') clearTray(); else if (k === 'escape') { if (about.classList.contains('on') || opts.classList.contains('on')) { about.classList.remove('on'); opts.classList.remove('on'); return; } menu.classList.remove('on'); stopReplay(T('over')); } else if (k === 's') save(); else if (k === 'p') $('#pal').click(); else if (k === 'l') setLang(lang === 'tr' ? 'en' : 'tr'); else if (k === 'm') toggleMusic();
 });
 addEventListener('resize', resize);
-addEventListener('resize', () => { if (menu.classList.contains('on')) placeMenu(); });
+addEventListener('resize', () => { if (menu.classList.contains('on')) placeMenu(); if (opts.classList.contains('on')) placeMenu(opts, $('#more')); });
 view.addEventListener('webglcontextlost', e => { e.preventDefault(); glLost = true; });           // the browser took the GPU away: wait, then build everything again
 view.addEventListener('webglcontextrestored', () => { glLost = false; initGL(); paintDirty = restDirty = true; });
 
