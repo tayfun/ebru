@@ -141,11 +141,12 @@ const PALETTES = [
   { name: 'Gelincik',  speck: [4, 3, 5, 4, 3], flat: 0.22, c: ['#11261a', '#b9140f', '#191715', '#eef0e3', '#b9c2a2', '#87926c', '#d9b63c'], ground: [[3, .2], [5, .42, .6], [4, .8, .62], [4, .7, .5], [5, .1, .35], [4, .5, .45]] },
   { name: 'Buket',     speck: [10, 8, 9, 10, 3], flat: 0.08, c: ['#08100a', '#5c0a1c', '#d9508a', '#f8dbe2', '#d2581c', '#f4b650', '#520a36', '#a83a78', '#e2c5ac', '#dbbda3', '#eddcc8'], ground: [[10, .3], [8, .6, .7], [9, .6, .5], [8, .5, .35], [9, .4, .25], [10, .1, .08], [8, .3, .15]] },
   { name: 'Karanfil',  speck: [4, 3, 4, 3, 4], flat: 0.35, c: ['#0e5536', '#dc2320', '#f4aebb', '#a6c1ea', '#a2bee9', '#99b5e2', '#2b2380', '#eceaf6', '#efcd2c', '#3a2a12'], ground: [[3, .8], [4, .5, .9], [5, .45, .8], [3, .3, .6], [4, .25, .5]] },
-  { name: 'Zeytin',    speck: [5, 3, 4, 5, 3], flat: 0.3, c: ['#0a0c08', '#7d0208', '#e06676', '#c8b25a', '#bba64f', '#f4ead0', '#2a0306'], ground: [[5, 0.22], [3, .8, 0.45], [4, .6, 0.405], [3, .45, 0.45], [4, .3, 0.36000000000000004]] },
+  { name: 'Zeytin',    speck: [5, 3, 4, 5, 3], flat: 0.3, c: ['#0a0c08', '#650006', '#e06676', '#c1a75a', '#b49b4f', '#fbf6ea', '#200002'], ground: [[5, 0.3], [3, .8, 0.35], [5, .1, 0.1], [4, .6, 0.3], [3, .45, 0.25], [4, .3, 0.2]] },
   { name: 'Tavus',     speck: [4, 1, 2, 4, 3], flat: 0.3, c: ['#145234', '#c48f1f', '#1b7480', '#1a2f86', '#efe2c0', '#0b1322', '#6e3214'], ground: [[5, .7], [2, .2, .4], [6, .06, .4], [5, .3, .6]] },
   { name: 'Nilüfer',   speck: [6, 2, 0, 6, 4], flat: 0.3, c: ['#0f3a22', '#d9531e', '#f2ede0', '#1d1a18', '#e07f98', '#0e3a40', '#2f7a78', '#d8a72a'], ground: [[5, .7], [6, .18, .45], [5, .3, .6]] },
   { name: 'Erguvan',   speck: [6, 3, 1, 6, 5], flat: 0.3, c: ['#2e2119', '#a3245f', '#d4528f', '#f2a7c9', '#6f8a3a', '#efe8da', '#b9c4c6', '#6b1a3e'], ground: [[5, .8], [6, .22, .6], [5, .4, .6]] },
   { name: 'Tavus 2',   speck: [1, 0, 2, 5, 3], flat: 0.5, c: ['#d8cf9f', '#858c72', '#1d3b5c', '#1c3fb8', '#7a2e14', '#4fb8b0', '#f1efe6', '#101418', '#3a64d8', '#9cc6d6'], ground: [[0, .3], [1, .7, .45], [0, .3, .25], [1, .4, .3]] },
+  { name: 'Leylak',    speck: [8, 3, 8, 4, 3], flat: 0.25, c: ['#1d2c2e', '#33275f', '#6a5ca6', '#f1f2ea', '#b8bcae', '#8a9c8a', '#b4a9e0', '#3c4a32', '#8f9390'], ground: [[3, .25], [5, .4, .6], [4, .8, .62], [4, .7, .5], [5, .1, .35], [4, .5, .45]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1475,6 +1476,43 @@ const REPLAYS = [
       S.push({ t: 'drop', quick: true, at: [t[0] + Math.cos(a) * d, t[1] + Math.sin(a) * d], r: 2.5 + rnd() * 2.5, color: 2 + (i % 2), light: 0 }); }
     for (let i = 0; i < 10; i++) S.push({ t: 'drop', quick: true, at: [500 + (rnd() - 0.5) * 560, 420 + rnd() * 180], r: 2 + rnd() * 2, color: 2 + (i % 2), light: 4 });   // petals drifting down
     for (let i = 0; i < 26; i++) S.push({ t: 'drop', quick: true, at: [500 + (rnd() - 0.5) * 440 * (0.3 + 0.7 * rnd()), 612 + rnd() * 16], r: 2 + rnd() * 3, color: 2 + (i % 2), light: 0 });   // and fallen at the foot
+    return S;
+  })() },
+  { name: 'Leylak', about: 'Lilac on a pale sage stone ground veined with white: two spikes of small drops packed close from the tip down, dark violet at the tip, then lilac, lavender and violet, each nicked four times towards its middle with a fine needle into a four-petalled floret and crowded by the ones after it; broad heart-shaped leaves of dark slate green, two with an olive fleck, each a drop drawn out to its point and nicked at the foot round its stalk, and a forked stem from one foot', aboutTr: 'Beyaz damarlı açık adaçayı yeşili battal zeminde leylak: uçtan aşağı sık sık dizilmiş küçük damlalardan iki salkım, ucu koyu mor, altı leylak, lavanta ve mor; her damla ince bir bizle ortasına doğru dört kez çentilip dört yapraklı bir çiçeğe dönüşür, sonrakiler onu sıkıştırır; koyu arduvaz yeşili, ikisi zeytin yeşili lekeli geniş kalp biçimli yapraklar, her biri ucuna çekilen ve dibinden sapının çevresinde çentilen bir damla; tek bir dipten çatallanan bir sap', palette: 16, seed: 12, ground: true, steps: (() => {
+    const T = ([x, y]) => [252 + x * 0.674, -14 + y * 0.674], S = [];      // the reference's pixels onto the sheet
+    let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const needle = (n, pts, speed = 300, rest = 0.08) => S.push({ t: 'stylus', needle: n, speed, rest, pts });
+    const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+    // four nicks drawn in towards the middle of a floret with a fine needle make its four petals
+    const notch = (x, y, r, a0) => { for (let k = 0; k < 4; k++) { const a = a0 + k * Math.PI / 2, u = [Math.cos(a), Math.sin(a)]; needle(0.25 * r, line(x + u[0] * r * 1.45, y + u[1] * r * 1.45, x + u[0] * r * 0.3, y + u[1] * r * 0.3, 4), 260, 0.03); } };
+    // a spike: a few violet drops down its upper middle, then florets packed close in a cone from the tip down, each nicked into petals
+    // as soon as it is laid, then crowded by the ones after it; dark violet at the tip, lilac, lavender and violet below
+    const spike = (top, foot, w, rf, nb, rb) => { const p = T(top), q = T(foot), L = Math.hypot(q[0] - p[0], q[1] - p[1]), ax = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], nx = [-ax[1], ax[0]];
+      const half = v => w * Math.pow(v, 0.6) * (1 - 0.7 * Math.pow(v, 6));
+      for (let i = 0; i < nb; i++) { const v = 0.2 + 0.3 * i / (nb - 1); S.push({ t: 'drop', at: lerp(p, q, v), r: rb * (0.6 + 0.4 * v), color: 1 }); }
+      const fl = [], step = 1.55 * rf, paints = [[6, 0], [2, 8], [6, 8], [2, 0], [1, 6], [1, 0], [6, -6], [2, -6]];
+      for (let d = rf * 0.8; d < L - rf * 0.5; d += step * 0.87) { const v = d / L, hw = Math.max(0, half(v) - rf * 0.6), m = Math.max(1, Math.round(2 * hw / step) + 1);
+        for (let k = 0; k < m; k++) { const s = m === 1 ? 0 : -hw + 2 * hw * k / (m - 1); fl.push([p[0] + ax[0] * d + nx[0] * s + (rnd() - 0.5) * rf * 0.5, p[1] + ax[1] * d + nx[1] * s + (rnd() - 0.5) * rf * 0.5, v]); } }
+      fl.sort((a, b) => a[2] - b[2] + (rnd() - 0.5) * 0.15);
+      for (const [x, y, v] of fl) { const [color, light] = v < 0.12 ? [1, 0] : paints[Math.floor(rnd() * paints.length)], r = rf * (0.85 + 0.3 * rnd());
+        S.push({ t: 'drop', quick: true, at: [x, y], r, color, light }); notch(x, y, r, rnd() * 1.57); } };
+    spike([248, 178], [282, 490], 60, 9.5, 3, 24); spike([546, 290], [484, 506], 36, 9.5, 2, 18);
+    S.push({ t: 'wait', s: 0.4 });
+    // a heart-shaped leaf: a dark drop at its foot and two more inside it a little way on, an olive fleck on some, drawn out to the point in ever finer passes
+    const leaf = (b, t, r, olive) => { S.push({ t: 'drop', at: b, r, color: 0 }, { t: 'drop', at: lerp(b, t, 0.3), r: r * 0.75, color: 0 }, { t: 'drop', at: lerp(b, t, 0.3), r: r * 0.75, color: 0 });
+      if (olive) S.push({ t: 'drop', at: [b[0] + (t[1] - b[1]) * 0.1, b[1] - (t[0] - b[0]) * 0.1], r: r * 0.3, color: 7 });
+      for (const [k, from, to] of [[1, 0, 0.4], [0.6, 0, 0.75], [0.35, 0.4, 1]]) needle(k * r, curve(u => lerp(b, t, u), from, to, 12), 320, 0.1); };
+    const LEAVES = [[[296, 628], [192, 576], 21, 0], [[482, 612], [598, 572], 21, 1], [[326, 690], [236, 770], 21, 1], [[446, 664], [542, 666], 19, 0], [[450, 724], [528, 798], 19, 0]].map(([b, t, r, o]) => [T(b), T(t), r, o]);
+    for (const l of LEAVES) leaf(...l);
+    S.push({ t: 'wait', s: 0.4 });
+    // the stem from one foot, forking and running up into the two spikes, and the leaf stalks: lines of dark green laid on the water
+    const G = { t: 'trail', color: 0, a: 0.98 };
+    S.push({ ...G, pts: curve(u => T(bez3([405, 888], [404, 780], [398, 700], [395, 640])(u)), 0, 1, 24), r: u => 4.2 - 0.6 * u },
+      { ...G, pts: curve(u => T(bez3([395, 645], [370, 580], [320, 520], [290, 462])(u)), 0, 1, 24), r: u => 3.6 - 0.8 * u },
+      { ...G, pts: curve(u => T(bez3([397, 645], [420, 580], [458, 520], [484, 482])(u)), 0, 1, 24), r: u => 3.4 - 0.8 * u });
+    for (const [a, b] of [[[372, 598], [300, 626]], [[414, 618], [478, 612]], [[401, 668], [330, 688]], [[403, 690], [444, 666]], [[404, 745], [450, 726]]]) S.push({ ...G, push: false, pts: curve(u => T(lerp(a, b, u)), 0, 1, 8), r: u => 2.4 - 0.5 * u });
+    // last, each leaf's foot nicked in round the end of its stalk, which makes the heart
+    for (const [b, t, r] of LEAVES) needle(0.2 * r, curve(u => lerp(b, t, -0.08 + 0.38 * u), 0, 1, 6), 200, 0.1);
     return S;
   })() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
