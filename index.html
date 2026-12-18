@@ -173,7 +173,7 @@ function makeDrop(x, y, r, color, alpha = rnd(0.88, 1)) {
   applyDrop(x, y, r0 * r0, r * r, null);
   for (let i = 0; i < n; i++) { const a = i / n * 6.2831853; p.x[i] = x + Math.cos(a) * r0; p.y[i] = y + Math.sin(a) * r0; }
   polys.push(p);
-  const g = { x, y, pending: r * r - r0 * r0, total: r * r, tau: 0.09 + r / 380, poly: p, held: false };
+  const g = { x, y, pending: r * r - r0 * r0, total: r * r, tau: (0.09 + r / 380) * (replay ? PACE.grow : 1), poly: p, held: false };
   growing.push(g);
   bump(x, y, clamp(r * 0.55, 7, 26), -(0.35 + Math.min(r, 60) / 55), true);
   return g;
@@ -1397,6 +1397,9 @@ const REPLAYS = [
   ] },
 ];
 let replay = null;
+// replays go faster than a hand would: a drop spreads in under a third of the time (where it ends up does not depend on how fast it spreads),
+// the next step starts once it is nearly done, the pauses between steps are halved and the stylus moves 1.6 times as fast. A needle keeps its pace: how far it carries paint depends on it
+const PACE = { grow: 0.3, wait: 0.5, stroke: 1.6 };
 const cur = document.createElement('div'); cur.id = 'cur'; tray.appendChild(cur);
 function startReplay(i) {
   const d = REPLAYS[i];
@@ -1415,7 +1418,7 @@ function stopReplay(msg) {
 }
 function stepReplay(dt) {
   const r = replay; if (!r) return;
-  if (r.settle) { if (script.length || growing.length) return; r.settle = false; }      // let the paint finish spreading first
+  if (r.settle) { if (script.length || growing.some(g => g.pending > 0.04 * g.total)) return; r.settle = false; }      // let the paint all but finish spreading first
   if (r.pts) {
     const p = pointers.get('replay'); let left = r.speed * dt;
     while (left > 0 && r.k < r.pts.length) {
@@ -1427,7 +1430,7 @@ function stepReplay(dt) {
     if (r.k >= r.pts.length) { release('replay'); r.pts = null; r.wait = r.d.steps[r.i].rest ?? 0.45; cur.style.opacity = 0; }
     return;
   }
-  if ((r.wait -= dt) > 0) return;
+  if ((r.wait -= dt / PACE.wait) > 0) return;
   const st = r.d.steps[++r.i];
   if (!st) return stopReplay(T('finished'));
   if (st.color !== undefined) { colorIdx = st.color; buildSwatches(); }
@@ -1435,7 +1438,7 @@ function stepReplay(dt) {
   else if (st.t === 'trail') { { let col = shade(PALETTES[palIdx].c[st.color], 0.15); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeTrail(st.pts.map(q => r.map(q)), u => st.r(u) * r.s, col, st.a || 1, st.push !== false); polys[polys.length - 1].fig = true; } r.settle = false; r.wait = st.quick ? 0 : 0.45; if (st.quick && (r.burst = (r.burst || 0) + 1) % 5) return stepReplay(0); }      // fine lines go down five to a frame
   else if (st.t === 'drop') { const [x, y] = r.map(st.at); let col = shade(PALETTES[palIdx].c[st.color], st.quick ? 0 : 0.3); if (st.light) col = col.replace(/([\d.]+)%\)$/, (m, l) => clamp(+l + st.light, 4, 94).toFixed(1) + '%)'); makeDrop(x, y, st.r * r.s, col).poly.fig = true; r.settle = !st.quick; r.wait = st.bead ? 0 : st.quick ? 0.05 : 0.12; if (st.bead && (r.burst = (r.burst || 0) + 1) % 12) return stepReplay(0); }      // a row of specks goes down twelve to a frame
   else {
-    setTool(st.t, true); stylusR = st.w || 26; stylusNeedle = (st.needle || 0) * r.s; stylusGain = st.gain || 0.9; stylusWake = !st.fine; r.pts = chaikin(chaikin(st.pts.map(r.map))); r.speed = (st.speed || 520) * r.s; r.k = 1;
+    setTool(st.t, true); stylusR = st.w || 26; stylusNeedle = (st.needle || 0) * r.s; stylusGain = st.gain || 0.9; stylusWake = !st.fine; r.pts = chaikin(chaikin(st.pts.map(r.map))); r.speed = (st.speed || 520) * r.s * (st.needle ? 1 : PACE.stroke); r.k = 1;
     if (stylusNeedle) { r.pts = wetSpan(r.pts, 2.2 * stylusNeedle); if (!r.pts) { r.wait = 0; return; } }      // the needle goes in where the paint is: no stroke through bare water
     press('replay', r.pts[0][0], r.pts[0][1]);
     cur.style.transform = 'translate(' + r.pts[0][0] + 'px,' + r.pts[0][1] + 'px)'; cur.style.opacity = 1;
