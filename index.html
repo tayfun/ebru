@@ -1542,21 +1542,31 @@ const MUSIC = { src: 'music/ebru.mp3', loop: 120 };      // loop: the exact leng
 let music = null, musicOn = false;
 try { musicOn = localStorage.getItem('ebru.music') === 'on'; } catch (e) {}
 function showMusic() { const b = $('#music'); if (b) { b.firstChild.textContent = musicOn ? '♪' : ''; b.title = T(musicOn ? 'musicOn' : 'musicOff'); b.classList.toggle('on', false); } }
-async function startMusic() {
+function startMusic() {      // runs inside the touch that asked for it: browsers only let sound start there
   if (!music) {
-    const ac = new (window.AudioContext || window.webkitAudioContext)(), gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination);
-    music = { ac, gain, src: null, buf: null };
-    try { music.buf = await ac.decodeAudioData(await (await fetch(MUSIC.src)).arrayBuffer()); }
-    catch (e) { const el = new Audio(MUSIC.src); el.loop = true; music.el = el; ac.createMediaElementSource(el).connect(gain); }      // opened from disk, where fetch is refused: a plain looping element
+    if (location.protocol === 'file:') {      // opened from disk: fetch is refused, and Web Audio would hear a file:// element as silence. A plain looping element
+      const el = new Audio(MUSIC.src); el.loop = true; el.volume = 0; music = { el, src: null };
+    } else {
+      const ac = new (window.AudioContext || window.webkitAudioContext)(), gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination);
+      music = { ac, gain, src: null, buf: null };
+      music.load = fetch(MUSIC.src).then(r => r.arrayBuffer()).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no)))
+        .then(buf => { music.buf = buf; if (musicOn) startMusic(); }, () => { musicOn = false; showMusic(); });
+    }
   }
-  const m = music; if (m.ac.state === 'suspended') await m.ac.resume();
-  if (!musicOn) return;
-  if (m.el) { if (!m.src) { m.src = m.el; m.el.play().catch(() => {}); } }
-  else if (!m.src) { m.src = m.ac.createBufferSource(); m.src.buffer = m.buf; m.src.loop = true; if (MUSIC.loop) m.src.loopEnd = Math.min(MUSIC.loop, m.buf.duration); m.src.connect(m.gain); m.src.start(); }
+  const m = music;
+  if (m.el) {
+    m.src = m.el; m.el.play().catch(() => {}); clearInterval(m.fade);
+    m.fade = setInterval(() => { m.el.volume = Math.min(0.8, m.el.volume + 0.04); if (m.el.volume >= 0.8) clearInterval(m.fade); }, 80);
+    return;
+  }
+  if (m.ac.state === 'suspended') m.ac.resume();
+  if (!m.buf || !musicOn) return;      // still loading: it starts itself once decoded
+  if (!m.src) { m.src = m.ac.createBufferSource(); m.src.buffer = m.buf; m.src.loop = true; if (MUSIC.loop) m.src.loopEnd = Math.min(MUSIC.loop, m.buf.duration); m.src.connect(m.gain); m.src.start(); }
   m.gain.gain.cancelScheduledValues(m.ac.currentTime); m.gain.gain.setTargetAtTime(0.8, m.ac.currentTime, 0.8);
 }
 function stopMusic() { const m = music; if (!m || !m.src) return; const s = m.src; m.src = null;
-  m.gain.gain.cancelScheduledValues(m.ac.currentTime); m.gain.gain.setTargetAtTime(0, m.ac.currentTime, 0.3); setTimeout(() => { try { s.pause ? s.pause() : s.stop(); } catch (e) {} }, 1500); }
+  if (m.el) { clearInterval(m.fade); m.fade = setInterval(() => { m.el.volume = Math.max(0, m.el.volume - 0.08); if (m.el.volume <= 0) { clearInterval(m.fade); if (!m.src) m.el.pause(); } }, 60); return; }
+  m.gain.gain.cancelScheduledValues(m.ac.currentTime); m.gain.gain.setTargetAtTime(0, m.ac.currentTime, 0.3); setTimeout(() => { try { s.stop(); } catch (e) {} }, 1500); }
 function toggleMusic() { musicOn = !musicOn; try { localStorage.setItem('ebru.music', musicOn ? 'on' : 'off'); } catch (e) {} showMusic(); say(T(musicOn ? 'musicOn' : 'musicOff')); if (musicOn) startMusic(); else stopMusic(); }
 if (musicOn) addEventListener('pointerdown', () => { if (musicOn && !(music && music.src)) startMusic(); }, { once: true });      // browsers let sound start only after a touch
 let hintTimer = 0;
