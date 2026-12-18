@@ -152,6 +152,7 @@ const PALETTES = [
   { name: 'Denizanası', speck: [6, 3, 5, 6, 3], flat: 0.3, c: ["#0c2238","#071521","#1d4a66","#8fc9cf","#6a52a4","#c9577f","#f2e6cf","#e0784a","#2e2160","#2f6a8e","#e9a07c"], ground: [[0,1],[1,0.18,0.5],[0,0.2,0.6]] },
   { name: 'Sonbahar',  speck: [6, 3, 4, 6, 7], flat: 0.3, c: ['#101818', '#6a200c', '#bb6210', '#94680e', '#3a0c10', '#0f1b1e', '#e8d6b0', '#060b0b'], ground: [[0, .8], [5, .2, .3], [0, .4, .25], [7, .2, .25], [5, .1, .2]] },
   { name: 'Nar',       speck: [5, 6, 3, 5, 4], flat: 0.3, c: ['#2a1a12', '#6e0f1a', '#b51d1f', '#e07a6a', '#22341d', '#ecdfc2', '#b9a07c', '#4a0a14', '#d9a548', '#46592b'], ground: [[5, .8], [6, .22, .6], [5, .4, .6]] },
+  { name: 'Kelebek',   speck: [3, 9, 8, 3, 9], flat: 0.25, c: ['#1b2440', '#1f5a63', '#8a3f22', '#f2ebda', '#c4bfac', '#9aa596', '#21160f', '#a8384f', '#c99a3a', '#4a6890', '#2a3b4c', '#4d6273'], ground: [[10, .8], [11, .45, .6], [3, .1, .4], [10, .4, .5], [11, .2, .4]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1820,6 +1821,43 @@ return S.filter((_,i)=>![62,83,91,106].includes(i));})() },
       { ...B, quick: true, light: 8, pts: curve(side(BR, u => wid(u) * 0.3), 0.05, 0.6, 60), r: u => 1.2 - 0.6 * u },
       { ...B, quick: true, light: -8, pts: curve(side(BR, u => wid(u) * 0.62), 0, 0.9, 60), r: u => 1.4 - 0.8 * u });
     needle(2.5, curve(u => { const p = BR(u); return [p[0], p[1] + 2.5 * Math.sin(u * 70)]; }, 0, 0.8, 120), 300, 0.05);
+    return S;
+  })() },
+  { name: 'Kelebek', about: 'A tray of butterflies on a slate-blue stone ground veined with cream: for each wing a stack of rings laid one inside another (cream, navy, cornflower, teal, with an ochre and rust heart), drawn in to the body with a broad needle and two narrower ones, its rim drawn out with the stylus into a pointed forewing and a short tail, and on the large one a few fine strokes from near the root that comb the rings into flames; then a dark drop for each body drawn down into a tapering abdomen, a head and two fine pale antennae', aboutTr: 'Krem damarlı arduvaz mavisi battal zeminde kelebekler: her kanat için iç içe damlatılmış halkalar (krem, lacivert, peygamber çiçeği mavisi, turkuaz, ortası aşı boyası ve kiremit), geniş bir bizle ve iki ince bizle gövdeye doğru çekilir, kenarı bızla çekilerek sivri bir ön kanat ve kısa bir kuyruk olur, büyük kelebekte kökten çıkan birkaç ince çizgi halkaları alev gibi tarar; sonra her gövde için koyu bir damla sivri bir karına çekilir, bir baş ve iki ince açık renk anten', palette: 22, seed: 5, ground: true, steps: (() => {
+    const S = [], rad = d => d * Math.PI / 180;
+    // a needle stroke from a towards b, starting a little inside the paint (lead × the drop's radius) and ending at each pass's fraction of the way
+    const pull = (a, b, r, passes, lead = 0.4) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), f0 = lead * r / L;
+      for (const [w, f1] of passes) S.push({ t: 'stylus', needle: w * r, speed: 220, rest: 0.1, pts: line(a[0] + dx * f0, a[1] + dy * f0, a[0] + dx * f1, a[1] + dy * f1, 8) }); };
+    const blade = [[1.2, 0.45], [0.7, 0.8], [0.4, 1]];
+    // the wings of one side, then mirrored: [x, y, radius, and the point by the body each is drawn in to]. Forewings above, hindwings below
+    const WINGS = [[100, -62, 42, 8, -6], [68, 50, 32, 6, 10]];
+    const unit = (x, y) => { const l = Math.hypot(x, y); return [x / l, y / l]; };
+    // the strokes that draw each wing's rim out: the forewing up and out into a pointed tip, the hindwing down into a short tail. [direction, from, to (× radius), width]
+    const TIPS = [[unit(1, -0.8), 1.0, 3.0, 18], [unit(0.4, 1), 1.0, 2.8, 13]];
+    // a butterfly at c, size s, turned tilt degrees: each wing a stack of rings laid one inside another, drawn in to the body with a broad needle and two narrower ones,
+    // its rim drawn out into a tip with the stylus, then (rays) a few fine strokes from near the root out through the rings, which comb them into flames
+    const fly = (c, s, tilt, rings, rays) => {
+      const a = rad(tilt), rot = ([x, y]) => [c[0] + (x * Math.cos(a) - y * Math.sin(a)) * s, c[1] + (x * Math.sin(a) + y * Math.cos(a)) * s];
+      for (const [wx, wy, wr] of WINGS) for (const side of [-1, 1]) for (const [color, k, light] of rings) S.push({ t: 'drop', at: rot([side * wx, wy]), r: wr * k * s, color, light });
+      S.push({ t: 'wait', s: 0.4 });
+      for (const [wx, wy, wr, tx, ty] of WINGS) for (const ps of blade) for (const side of [-1, 1]) pull(rot([side * wx, wy]), rot([side * tx, ty]), wr * s, [ps]);
+      for (const [i, [wx, wy, wr]] of WINGS.entries()) for (const side of [-1, 1]) { const [[dx, dy], r0, r1, w] = TIPS[i];
+        S.push({ t: 'stylus', w: w * s, speed: 200, pts: line(...rot([side * (wx + dx * r0 * wr), wy + dy * r0 * wr]), ...rot([side * (wx + dx * r1 * wr), wy + dy * r1 * wr]), 8) }); }
+      if (rays) { const [n, spread, reach, rw, from] = rays;
+        for (const [wx, wy, wr, tx, ty] of WINGS) for (const side of [-1, 1]) { const ax = Math.atan2(wy - ty, wx - tx), L = Math.hypot(wx - tx, wy - ty);
+          for (let i = 0; i < n; i++) { const q = n > 1 ? i / (n - 1) - 0.5 : 0, an = ax + rad(spread * q * 2), R = L + wr * reach * (1 - 0.5 * Math.abs(q));
+            S.push({ t: 'stylus', w: rw * s, speed: 300, pts: line(...rot([side * (tx + Math.cos(an) * L * from), ty + Math.sin(an) * L * from]), ...rot([side * (tx + Math.cos(an) * R), ty + Math.sin(an) * R]), 8) }); } } }
+      // the body: a dark drop at the thorax drawn down with the needle into a tapering abdomen, a smaller drop for the head, two fine pale antennae
+      S.push({ t: 'drop', at: rot([0, 0]), r: 10 * s, color: 6 }); pull(rot([0, 0]), rot([0, 92]), 10 * s, blade, 1.6);
+      S.push({ t: 'drop', at: rot([0, -13]), r: 5.5 * s, color: 6 });
+      for (const side of [-1, 1]) S.push({ t: 'trail', quick: true, push: false, color: 3, pts: curve(u => rot([side * (30 * Math.pow(u, 1.8) + 3 * Math.sin(Math.PI * u)), -17 - 61 * u]), 0, 1, 12), r: u => (0.75 - 0.35 * u) * s },
+        { t: 'drop', quick: true, at: rot([side * 30, -78]), r: 1.8 * s, color: 3 });
+    };
+    // the large one in the middle: cream, navy, cream, cornflower, cream, teal, navy, cream, then an ochre and rust heart
+    fly([530, 280], 1.2, 2, [[3, 1], [0, 0.95], [3, 0.89], [9, 0.82], [3, 0.75], [1, 0.69], [0, 0.58], [3, 0.5], [8, 0.37], [2, 0.22]], [3, 18, 0.8, 0.8, 0.4]);
+    // two small ones on the diagonal, one with an ochre and rust heart, one with teal and cornflower
+    fly([205, 160], 0.55, -18, [[3, 1], [0, 0.92], [9, 0.82], [3, 0.72], [8, 0.58], [2, 0.4]]);
+    fly([830, 500], 0.45, 16, [[3, 1], [0, 0.92], [1, 0.8], [3, 0.68], [9, 0.56], [8, 0.36]]);
     return S;
   })() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
