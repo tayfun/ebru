@@ -24,7 +24,7 @@ python3 -m http.server
 | 3 | Sprinkle | Tap or drag to sprinkle paint |
 | 4 | Drop (damla) | Tap to drop paint, hold to let it spread |
 
-Other keys: `P` next palette, `C` clear the tray, `S` save as PNG, `L` switch language, `Esc` stop a replay.
+Other keys: `P` next palette, `C` clear the tray, `S` save as PNG, `L` switch language, `M` music on or off, `Esc` stop a replay.
 
 Picking a colour swatch switches to the drop tool; the first swatch gives a new colour for every gesture.
 
@@ -32,11 +32,17 @@ Picking a colour swatch switches to the drop tool; the first swatch gives a new 
 
 The Replay button lists paintings the app can make in front of you, from plain grounds (Gel-git, Taraklı, Şal, Bülbül yuvası) to flowers (Lale, Karanfil, Papatya, Gelincik). Touch the tray at any point to take over.
 
-## Language and palette
+## Menu, language and palette
 
-The interface is in English and Turkish. It follows the browser's language until you choose one with the EN/TR button, and keeps that choice afterwards.
+The ☰ button at the end of the bar opens a menu with the language, the music and a short note on what ebru is.
+
+The interface is in English and Turkish. It follows the browser's language until you choose one in the menu, and keeps that choice afterwards.
 
 A palette you pick is remembered across refreshes until you clear the tray.
+
+## Music
+
+The menu plays a two-minute loop composed for the app with [Walzer](https://github.com/DominikScholz/walzer): a slow piece in D Uşşak that turns briefly to Hicaz, with a kanun-like zither, a breathy ney, harp, kalimba and a soft frame drum. Its source is `music/ebru.music.js` and it is rendered to `music/ebru.mp3` with Walzer's `npm run render -- music/ebru.music.js --wasm --fetch-samples`. The sampled instruments are from the Versilian Community Sample Library (CC0); the rest are Walzer's own synths (MIT). Music is off until you turn it on, and the choice is remembered.
 
 ## How it works
 

@@ -142,6 +142,7 @@ const PALETTES = [
   { name: 'Buket',     speck: [10, 8, 9, 10, 3], flat: 0.08, c: ['#08100a', '#5c0a1c', '#d9508a', '#f8dbe2', '#d2581c', '#f4b650', '#520a36', '#a83a78', '#e2c5ac', '#dbbda3', '#eddcc8'], ground: [[10, .3], [8, .6, .7], [9, .6, .5], [8, .5, .35], [9, .4, .25], [10, .1, .08], [8, .3, .15]] },
   { name: 'Karanfil',  speck: [4, 3, 4, 3, 4], flat: 0.35, c: ['#0e5536', '#dc2320', '#f4aebb', '#a6c1ea', '#a2bee9', '#99b5e2', '#2b2380', '#eceaf6', '#efcd2c', '#3a2a12'], ground: [[3, .8], [4, .5, .9], [5, .45, .8], [3, .3, .6], [4, .25, .5]] },
   { name: 'Zeytin',    speck: [5, 3, 4, 5, 3], flat: 0.3, c: ['#0a0c08', '#7d0208', '#e06676', '#c8b25a', '#bba64f', '#f4ead0', '#2a0306'], ground: [[5, 0.22], [3, .8, 0.45], [4, .6, 0.405], [3, .45, 0.45], [4, .3, 0.36000000000000004]] },
+  { name: 'Tavus',     speck: [4, 1, 2, 4, 3], flat: 0.3, c: ['#145234', '#c48f1f', '#1b7480', '#1a2f86', '#efe2c0', '#0b1322', '#6e3214'], ground: [[5, .7], [2, .2, .4], [6, .12, .4], [5, .3, .6]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1519,7 +1520,7 @@ function setLang(l) {
   applyLang(); say(hintFor(tool));
 }
 /* ---------- music: one loop composed with Walzer, played gaplessly through Web Audio once asked for ---------- */
-const MUSIC = { src: 'music.mp3', loop: 0 };      // loop: the exact length of one loop in seconds (0: the whole file)
+const MUSIC = { src: 'music/ebru.mp3', loop: 120 };      // loop: the exact length of one loop in seconds (0: the whole file)
 let music = null, musicOn = false;
 try { musicOn = localStorage.getItem('ebru.music') === 'on'; } catch (e) {}
 function showMusic() { const b = $('#music'); if (b) { b.firstChild.textContent = musicOn ? '♪' : ''; b.title = T(musicOn ? 'musicOn' : 'musicOff'); b.classList.toggle('on', false); } }
@@ -1527,15 +1528,17 @@ async function startMusic() {
   if (!music) {
     const ac = new (window.AudioContext || window.webkitAudioContext)(), gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination);
     music = { ac, gain, src: null, buf: null };
-    try { music.buf = await ac.decodeAudioData(await (await fetch(MUSIC.src)).arrayBuffer()); } catch (e) { music = null; musicOn = false; showMusic(); return; }
+    try { music.buf = await ac.decodeAudioData(await (await fetch(MUSIC.src)).arrayBuffer()); }
+    catch (e) { const el = new Audio(MUSIC.src); el.loop = true; music.el = el; ac.createMediaElementSource(el).connect(gain); }      // opened from disk, where fetch is refused: a plain looping element
   }
   const m = music; if (m.ac.state === 'suspended') await m.ac.resume();
   if (!musicOn) return;
-  if (!m.src) { m.src = m.ac.createBufferSource(); m.src.buffer = m.buf; m.src.loop = true; if (MUSIC.loop) m.src.loopEnd = Math.min(MUSIC.loop, m.buf.duration); m.src.connect(m.gain); m.src.start(); }
+  if (m.el) { if (!m.src) { m.src = m.el; m.el.play().catch(() => {}); } }
+  else if (!m.src) { m.src = m.ac.createBufferSource(); m.src.buffer = m.buf; m.src.loop = true; if (MUSIC.loop) m.src.loopEnd = Math.min(MUSIC.loop, m.buf.duration); m.src.connect(m.gain); m.src.start(); }
   m.gain.gain.cancelScheduledValues(m.ac.currentTime); m.gain.gain.setTargetAtTime(0.8, m.ac.currentTime, 0.8);
 }
 function stopMusic() { const m = music; if (!m || !m.src) return; const s = m.src; m.src = null;
-  m.gain.gain.cancelScheduledValues(m.ac.currentTime); m.gain.gain.setTargetAtTime(0, m.ac.currentTime, 0.3); setTimeout(() => { try { s.stop(); } catch (e) {} }, 1500); }
+  m.gain.gain.cancelScheduledValues(m.ac.currentTime); m.gain.gain.setTargetAtTime(0, m.ac.currentTime, 0.3); setTimeout(() => { try { s.pause ? s.pause() : s.stop(); } catch (e) {} }, 1500); }
 function toggleMusic() { musicOn = !musicOn; try { localStorage.setItem('ebru.music', musicOn ? 'on' : 'off'); } catch (e) {} showMusic(); say(T(musicOn ? 'musicOn' : 'musicOff')); if (musicOn) startMusic(); else stopMusic(); }
 if (musicOn) addEventListener('pointerdown', () => { if (musicOn && !(music && music.src)) startMusic(); }, { once: true });      // browsers let sound start only after a touch
 let hintTimer = 0;
