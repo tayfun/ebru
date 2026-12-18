@@ -1478,8 +1478,8 @@ const REPLAYS = [
     for (let i = 0; i < 26; i++) S.push({ t: 'drop', quick: true, at: [500 + (rnd() - 0.5) * 440 * (0.3 + 0.7 * rnd()), 612 + rnd() * 16], r: 2 + rnd() * 3, color: 2 + (i % 2), light: 0 });   // and fallen at the foot
     return S;
   })() },
-  { name: 'Leylak', about: 'Lilac on a pale sage stone ground veined with white: two spikes of small drops packed close from the tip down, dark violet at the tip, then lilac, lavender and violet, each nicked four times towards its middle with a fine needle into a four-petalled floret and crowded by the ones after it; broad heart-shaped leaves of dark slate green, two with an olive fleck, each a drop drawn out to its point and nicked at the foot round its stalk, and a forked stem from one foot', aboutTr: 'Beyaz damarlı açık adaçayı yeşili battal zeminde leylak: uçtan aşağı sık sık dizilmiş küçük damlalardan iki salkım, ucu koyu mor, altı leylak, lavanta ve mor; her damla ince bir bizle ortasına doğru dört kez çentilip dört yapraklı bir çiçeğe dönüşür, sonrakiler onu sıkıştırır; koyu arduvaz yeşili, ikisi zeytin yeşili lekeli geniş kalp biçimli yapraklar, her biri ucuna çekilen ve dibinden sapının çevresinde çentilen bir damla; tek bir dipten çatallanan bir sap', palette: 16, seed: 12, ground: true, steps: (() => {
-    const T = ([x, y]) => [252 + x * 0.674, -14 + y * 0.674], S = [];      // the reference's pixels onto the sheet
+  { name: 'Leylak', about: 'Lilac on a pale sage stone ground veined with white: two spikes of small drops packed close from the tip down, dark violet at the tip, then lilac, lavender and violet, each nicked four times towards its middle with a fine needle into a four-petalled floret and crowded by the ones after it; broad heart-shaped leaves of dark slate green, two with a faint olive fleck, each a drop with two smaller ones inside its foot for the lobes, drawn out in ever finer passes to a point that turns a little and nicked at the foot round its slender arching stalk, and a forked stem from one foot with a slight S', aboutTr: 'Beyaz damarlı açık adaçayı yeşili battal zeminde leylak: uçtan aşağı sık sık dizilmiş küçük damlalardan iki salkım, ucu koyu mor, altı leylak, lavanta ve mor; her damla ince bir bizle ortasına doğru dört kez çentilip dört yapraklı bir çiçeğe dönüşür, sonrakiler onu sıkıştırır; koyu arduvaz yeşili, ikisi hafif zeytin yeşili lekeli geniş kalp biçimli yapraklar: her biri dibine loblar için iki küçük damla daha konan bir damla, giderek incelen geçişlerle hafifçe kıvrılan bir uca çekilir ve ince, kavisli sapının çevresinde dibinden çentilir; tek bir dipten çatallanan, hafif S çizen bir sap', palette: 16, seed: 12, ground: true, steps: (() => {
+    const T = ([x, y]) => [252 + x * 0.674, 4 + y * 0.674], S = [];      // the reference's pixels onto the sheet
     let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const needle = (n, pts, speed = 300, rest = 0.08) => S.push({ t: 'stylus', needle: n, speed, rest, pts });
     const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
@@ -1498,21 +1498,27 @@ const REPLAYS = [
         S.push({ t: 'drop', quick: true, at: [x, y], r, color, light }); notch(x, y, r, rnd() * 1.57); } };
     spike([248, 178], [282, 490], 60, 9.5, 3, 24); spike([546, 290], [484, 506], 36, 9.5, 2, 18);
     S.push({ t: 'wait', s: 0.4 });
-    // a heart-shaped leaf: a dark drop at its foot and two more inside it a little way on, an olive fleck on some, drawn out to the point in ever finer passes
-    const leaf = (b, t, r, olive) => { S.push({ t: 'drop', at: b, r, color: 0 }, { t: 'drop', at: lerp(b, t, 0.3), r: r * 0.75, color: 0 }, { t: 'drop', at: lerp(b, t, 0.3), r: r * 0.75, color: 0 });
-      if (olive) S.push({ t: 'drop', at: [b[0] + (t[1] - b[1]) * 0.1, b[1] - (t[0] - b[0]) * 0.1], r: r * 0.3, color: 7 });
-      for (const [k, from, to] of [[1, 0, 0.4], [0.6, 0, 0.75], [0.35, 0.4, 1]]) needle(k * r, curve(u => lerp(b, t, u), from, to, 12), 320, 0.1); };
-    const LEAVES = [[[296, 628], [192, 576], 21, 0], [[482, 612], [598, 572], 21, 1], [[326, 690], [236, 770], 21, 1], [[446, 664], [542, 666], 19, 0], [[450, 724], [528, 798], 19, 0]].map(([b, t, r, o]) => [T(b), T(t), r, o]);
+    // a heart-shaped leaf: a dark drop a third of the way out and two smaller ones side by side inside its foot, which swell it into two
+    // round lobes; a faint olive fleck in two; then drawn out from the middle to a point that turns a little, in ever finer passes
+    const path = (b, t, bend) => { const d = [t[0] - b[0], t[1] - b[1]], L = Math.hypot(...d), n = [-d[1] / L, d[0] / L];
+      return u => { const s = bend * L * Math.max(0, u - 0.35) ** 2; return [b[0] + d[0] * u + n[0] * s, b[1] + d[1] * u + n[1] * s]; }; };
+    const leaf = (b, t, r, olive, bend) => { const f = path(b, t, bend), side = (u, s) => { const p = f(u), q = f(u + 0.01), l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] - (q[1] - p[1]) / l * s, p[1] + (q[0] - p[0]) / l * s]; };
+      S.push({ t: 'drop', at: f(0.36), r, color: 0, light: -10 }, ...[-1, 1].map(sg => ({ t: 'drop', at: side(0.2, sg * 0.4 * r), r: 0.45 * r, color: 0, light: -10 })));
+      if (olive) S.push({ t: 'drop', at: side(0.3, olive * r * 0.55), r: r * 0.1, color: 7, light: -8 });
+      for (const [k, from, to] of [[0.8, 0.36, 0.92], [0.45, 0.6, 1.0], [0.25, 0.78, 1.08], [0.12, 0.9, 1.14]]) needle(k * r, curve(f, from, to, 12), 300, 0.1); };
+    // [foot, tip (reference px), size, olive fleck on which side, how far the tip turns]
+    const LEAVES = [[[294, 630], [188, 580], 24.5, 0, 0.24], [[482, 602], [598, 574], 25, 1, -0.24], [[305, 689], [234, 746], 24.5, -1, -0.16], [[444, 674], [537, 666], 22, 0, -0.2], [[449, 735], [529, 783], 22, 0, -0.12]].map(([b, t, r, o, bend]) => [T(b), T(t), r, o, bend]);
     for (const l of LEAVES) leaf(...l);
     S.push({ t: 'wait', s: 0.4 });
-    // the stem from one foot, forking and running up into the two spikes, and the leaf stalks: lines of dark green laid on the water
-    const G = { t: 'trail', color: 0, a: 0.98 };
-    S.push({ ...G, pts: curve(u => T(bez3([405, 888], [404, 780], [398, 700], [395, 640])(u)), 0, 1, 24), r: u => 4.2 - 0.6 * u },
-      { ...G, pts: curve(u => T(bez3([395, 645], [370, 580], [320, 520], [290, 462])(u)), 0, 1, 24), r: u => 3.6 - 0.8 * u },
-      { ...G, pts: curve(u => T(bez3([397, 645], [420, 580], [458, 520], [484, 482])(u)), 0, 1, 24), r: u => 3.4 - 0.8 * u });
-    for (const [a, b] of [[[372, 598], [300, 626]], [[414, 618], [478, 612]], [[401, 668], [330, 688]], [[403, 690], [444, 666]], [[404, 745], [450, 726]]]) S.push({ ...G, push: false, pts: curve(u => T(lerp(a, b, u)), 0, 1, 8), r: u => 2.4 - 0.5 * u });
-    // last, each leaf's foot nicked in round the end of its stalk, which makes the heart
-    for (const [b, t, r] of LEAVES) needle(0.2 * r, curve(u => lerp(b, t, -0.08 + 0.38 * u), 0, 1, 6), 200, 0.1);
+    // the stem from one foot, leaning a little one way and then the other, forking and running up into the two spikes: lines of dark green laid on the water
+    const G = { t: 'trail', color: 0, a: 0.98, light: -10 };
+    S.push({ ...G, pts: curve(u => T(bez3([409, 890], [420, 800], [388, 730], [391, 655])(u)), 0, 1, 24), r: u => 6.2 - 2 * u },
+      { ...G, pts: curve(u => T(bez3([391, 676], [372, 620], [330, 545], [292, 468])(u)), 0, 1, 24), r: u => 3.8 - 1 * u },
+      { ...G, pts: curve(u => T(bez3([392, 676], [412, 620], [440, 560], [474, 490])(u)), 0, 1, 24), r: u => 3.5 - 0.9 * u });
+    // the leaf stalks arch out from the stem into the foot of each leaf, thinning as they go
+    for (const [a, c, b] of [[[388, 664], [338, 660], [287, 626]], [[408, 642], [452, 638], [491, 600]], [[394, 702], [345, 682], [299, 703]], [[397, 694], [428, 694], [452, 673]], [[407, 768], [440, 770], [456, 745]]]) S.push({ ...G, push: false, pts: curve(u => T([(1 - u) ** 2 * a[0] + 2 * u * (1 - u) * c[0] + u * u * b[0], (1 - u) ** 2 * a[1] + 2 * u * (1 - u) * c[1] + u * u * b[1]]), 0, 1, 12), r: u => 3.4 - 2 * u });
+    // last, each leaf's foot nicked in a little round the end of its stalk, between the lobes
+    for (const [b, t, r, o, bend] of LEAVES) { const f = path(b, t, bend); needle(0.15 * r, curve(f, -0.08, 0.18, 6), 200, 0.1); }
     return S;
   })() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
