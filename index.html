@@ -149,6 +149,7 @@ const PALETTES = [
   { name: 'Leylak',    speck: [8, 3, 8, 4, 3], flat: 0.25, c: ['#1d2c2e', '#33275f', '#6a5ca6', '#f1f2ea', '#b8bcae', '#8a9c8a', '#b4a9e0', '#3c4a32', '#8f9390'], ground: [[3, .25], [5, .4, .6], [4, .8, .62], [4, .7, .5], [5, .1, .35], [4, .5, .45]] },
   { name: 'Hilal',     speck: [1, 2, 0, 1, 2], flat: 0.3, c: ["#1d2f66","#2a4384","#5a76b8","#f4dfae","#d9b45a","#060808","#0d1a12","#8ea3d0"], ground: [[0,0.9],[1,0.3,0.5],[0,0.3,0.6]] },
   { name: 'Boğaz',     speck: [4, 7, 3, 6, 5], flat: 0.3, c: ['#050409', '#272a58', '#c2462c', '#e19a32', '#f6e3bf', '#93385a', '#e8b48a', '#cf7550', '#463566', '#7a5873'], ground: [[6, .8], [7, .25, .6], [6, .4, .6]] },
+  { name: 'Denizanası', speck: [6, 3, 5, 6, 3], flat: 0.3, c: ["#0c2238","#071521","#1d4a66","#8fc9cf","#6a52a4","#c9577f","#f2e6cf","#e0784a","#2e2160","#2f6a8e","#e9a07c"], ground: [[0,1],[1,0.18,0.5],[0,0.2,0.6]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1599,6 +1600,46 @@ const REPLAYS = [
       S.push({ t: 'stylus', w: 3, speed: 420, pts: curve(u => [-40 + 1080 * u, y + a * Math.sin(u * f + ph)], 0, 1, 140) }); }
     return S;
   })() },
+  { name: 'Denizanası', about: "Jellyfish drifting in deep water: ringed bells laid one drop inside another and hollowed from below, their inner rings drawn down by the needle into a tongue, trailing long wavering tentacles of aqua, cream and rose over a deep blue stone ground.", aboutTr: "Derin suda süzülen denizanaları: iç içe damlatılmış halkalı çanlar alttan oyulur, iç halkaları iğneyle aşağı çekilerek bir dil olur; çanlardan uzun, dalgalı turkuaz, krem ve gül rengi dokunaçlar sarkar, zemin koyu mavi taş ebrusu.", palette: 19, seed: 3, ground: true, steps: (()=>{const S=[];const o={"cut":[2,1.3],"Rc":1.25,"fAng":72,"specks":15,"jellies":[{"c":[600,110],"r":64,"a":-10,"rings":[[9,1,0,0],[3,0.86,-8,-0.06],[4,0.74,8,-0.12],[3,0.64,8,-0.16],[6,0.5,0,-0.22],[10,0.32,0,-0.28],[5,0.16,8,-0.3]],"tent":{"n":9,"spread":0.9,"jit":0.45,"L":6.2,"lmin":0.4,"amp":40,"f":6.3,"ph":0,"phj":0.7,"splay":0.4,"drift":-0.2,"bn":26,"br":2.5,"bw":2.6,"col":[[3,0],[6,0],[5,10],[3,-5],[6,-6]],"wv":0.8,"gap":0,"trail":true,"tw":2.8,"tp":1.4},"arms":[{"x":-0.12,"y":0.3,"L":3.8,"amp2":6,"f2":9,"bn":20,"br":5,"bw":6,"col":10},{"x":0.14,"y":0.3,"L":4.4,"amp2":6,"f2":9,"bn":20,"br":5,"bw":6,"col":5,"l":10}],"rays":null,"halo":[],"hdy":0.4,"pulls":{"n":11,"ang":70,"fIn":0.2,"L":2.4,"lmin":0.6,"ph":1,"phj":0.4,"splay":0.4,"amp":10,"f":3.2,"w":7},"core":[{"w":0.45,"L":1.1,"amp":0,"f":3,"y0":-0.4}]},{"c":[215,400],"r":30,"a":14,"rings":[[9,1,0,0],[4,0.82,10,-0.1],[6,0.6,0,-0.2],[3,0.36,0,-0.28]],"core":[{"w":0.6,"L":1.4,"amp":0,"f":3,"y0":-0.4}],"tent":{"n":7,"spread":0.9,"jit":0.4,"L":6.5,"lmin":0.45,"amp":24,"f":6.3,"ph":0,"phj":0.3,"splay":0.4,"drift":-0.2,"bn":26,"br":2.5,"bw":2.6,"col":[[6,0],[3,0],[4,14]],"wv":0.6,"gap":0,"trail":true,"tw":1.7041126723312636},"pulls":{"n":9,"ang":70,"fIn":0.25,"L":2.4,"lmin":0.6,"ph":1,"phj":0.4,"splay":0.4,"amp":6,"f":3.2,"w":5.5},"rays":null},{"c":[850,300],"r":19,"a":-16,"rings":[[9,1,0,0],[5,0.8,14,-0.1],[6,0.58,0,-0.2],[10,0.34,0,-0.28]],"core":[{"w":0.6,"L":1.4,"amp":0,"f":3,"y0":-0.4}],"tent":{"n":6,"spread":0.9,"jit":0.4,"L":6.5,"lmin":0.45,"amp":16,"f":6.3,"ph":0,"phj":0.3,"splay":0.4,"drift":-0.2,"bn":26,"br":2.5,"bw":2.6,"col":[[6,0],[3,0]],"wv":0.6,"gap":0,"trail":true,"tw":1.391402170474087},"pulls":{"n":7,"ang":70,"fIn":0.25,"L":2.4,"lmin":0.6,"ph":1,"phj":0.4,"splay":0.4,"amp":6,"f":3.2,"w":4.5},"rays":null}]};let sd=o.seed||5;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const F=(J,x,y)=>{const a=(J.a||0)*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);return [J.c[0]+x*ca+y*sa, J.c[1]-x*sa+y*ca];};
+for(const J of o.jellies){const r=J.r;
+ for(const [col,k,l] of (J.halo||[]))S.push({t:'drop',at:F(J,0,(J.hdy||0)*r),r:r*k,color:col,light:l});
+ for(const [col,k,l,dy] of J.rings)S.push({t:'drop',at:F(J,0,(dy||0)*r),r:r*k,color:col,light:l});
+ S.push({t:'drop',at:F(J,0,r*o.cut[0]),r:r*o.cut[1],color:0});}
+S.push({t:'wait',s:.3});
+for(const J of o.jellies){const r=J.r,Rc=r*o.Rc,cy=r*o.cut[0],T=J.tent;
+ if(J.rays){const R=J.rays; for(let i=0;i<R.n;i++){const t=((i+(R.tj?(rnd()-.5)*R.tj:0))/(R.n-1)-.5)*2*R.ang*Math.PI/180, a0=R.r0*r, a1=(R.alt&&i%2?R.alt:R.r1)*r*(R.lj?(1-R.lj/2+R.lj*rnd()):1), cyy=R.cy*r;
+   S.push({t:'stylus',needle:R.w,speed:R.sp||240,rest:.03,pts:curve(u=>F(J,Math.sin(t)*(a0+(a1-a0)*u),cyy-Math.cos(t)*(a0+(a1-a0)*u)),0,1,8)});}}
+ for(const C of (J.core||[])){ const P=u=>F(J,C.amp*Math.sin(u*C.f+(C.ph||0))*u,(C.y0||0)*r+u*C.L*r); S.push({t:'stylus',needle:C.w*r,speed:C.sp||200,rest:.05,pts:curve(P,0,1,24)}); }
+ const sway=(u,ph,amp,f)=>amp*Math.sin(u*f+ph)*u;
+ for(const A of (J.rarms||[])){ for(const [col,k,l] of A.rings) S.push({t:'drop',at:F(J,A.x*r,A.y*r),r:A.r*r*k,color:col,light:l}); }
+ for(const A of (J.rarms||[])){ const R=A.r*r, ph=T.ph+(rnd()-.5)*.8; const P=(u,L)=>F(J,A.x*r+A.x*r*.5*u+A.amp*Math.sin(u*A.f+ph)*u+(T.drift||0)*u*u*r, A.y*r-R*.3+u*L);
+   for(const [w,f] of A.passes) S.push({t:'stylus',needle:w*R,speed:A.sp||220,rest:.05,pts:curve(u=>P(u,A.L*r*f),0,1,20)}); }
+ for(const B of (J.ribbons||[])){ for(let i=0;i<B.n;i++){ const k=(i/(B.n-1)-.5)*2*B.spread+(rnd()-.5)*B.jit, t=k*o.fAng*Math.PI/180, x=Math.sin(t)*(Rc-2), y=cy-Math.cos(t)*(Rc-2), L=r*B.L*(B.lmin+rnd()*(1-B.lmin)), ph=B.ph+(rnd()-.5)*B.phj;
+   const P=u=>F(J,x+Math.sin(t)*u*r*B.splay+B.amp*Math.sin(u*B.f+ph)*u+(B.drift||0)*u*u*r,y+u*L);
+   for(const [col,l,w] of B.layers[i%B.layers.length]) S.push({t:'trail',quick:true,push:false,color:col,light:l,pts:curve(P,0,1,40),r:u=>w*Math.pow(1-u,B.tp||1)+.3}); } }
+ for(const A of (J.tarms||[])){ const x=A.x*r, y=cy-Rc+A.y*r, L=r*A.L; const P=u=>F(J,x+A.x*r*.5*u+A.amp*Math.sin(u*A.f+(A.ph||0))*u+(T.drift||0)*u*u*r,y+u*L);
+   S.push({t:'trail',quick:true,push:false,color:A.col,light:A.l||0,pts:curve(P,0,1,40),r:u=>A.w*(1-u)*(1+A.fr*Math.sin(u*A.ff))+.4}); }
+ for(const A of (J.arms||[])){const x=A.x*r,y=cy-Rc+A.y*r,L=r*A.L,ph=T.ph+(rnd()-.5)*.6;
+  const P=u=>F(J,x+A.x*r*.6*u+sway(u,ph,T.amp,T.f)+A.amp2*Math.sin(u*A.f2)*u+(T.drift||0)*u*u*r,y+u*L);
+  for(let j=0;j<A.bn;j++){const u=j/A.bn;S.push({t:'drop',quick:true,at:P(u),r:A.br*(1-.5*u),color:A.col,light:A.l||0});}
+  S.push({t:'stylus',needle:A.bw,speed:200,rest:.03,pts:curve(P,0,1,24)});}
+ if(J.pulls){const Q=J.pulls; for(let i=0;i<Q.n;i++){const k=(i/(Q.n-1)-.5)*2+(Q.jit?(rnd()-.5)*Q.jit:0), t=k*Q.ang*Math.PI/180, R0=Rc+Q.fIn*r, x=Math.sin(t)*R0, y=cy-Math.cos(t)*R0, L=r*Q.L*(Q.lmin+rnd()*(1-Q.lmin)), ph=Q.ph+(rnd()-.5)*Q.phj, w=Q.w*(Q.wv?(1-Q.wv/2+Q.wv*rnd()):1), amp=Q.amp*(Q.av?(1-Q.av/2+Q.av*rnd()):1);
+  const P=u=>F(J,x+Math.sin(t)*u*r*Q.splay+amp*Math.sin(u*Q.f+ph)*u+(Q.drift||0)*u*u*r,y+u*L); S.push({t:'stylus',needle:w,speed:Q.sp||200,rest:.03,pts:curve(P,0,1,30)});}}
+ const idx=[...Array(T.n).keys()].sort((a,b)=>Math.abs(a-(T.n-1)/2)-Math.abs(b-(T.n-1)/2));
+ const pre=[...Array(T.n)].map(()=>[rnd(),rnd()]);
+ if(T.trail){ for(const i of idx){ const k=(i/(T.n-1)-.5)*2*T.spread+(pre[i][0]-.5)*T.jit,t=k*o.fAng*Math.PI/180,x=Math.sin(t)*(Rc-2),y=cy-Math.cos(t)*(Rc-2),L=r*T.L*(T.lmin+pre[i][1]*(1-T.lmin)),ph=T.ph+(pre[i][0]-.5)*T.phj,col=T.col[i%T.col.length];
+  const P=u=>F(J,x+Math.sin(t)*u*r*T.splay+sway(u,ph,T.amp,T.f)+T.drift*u*u*r,y+u*L); const w0=T.tw*(T.wv?(1-T.wv/2+T.wv*pre[i][1]):1);
+  S.push({t:'trail',quick:true,push:false,color:col[0],light:col[1],pts:curve(P,0,1,40),r:u=>w0*Math.pow(1-u,T.tp||.8)+.3}); if(T.drag) S.push({t:'stylus',needle:T.drag*w0,speed:T.dsp||220,rest:.02,pts:curve(u=>P(T.d0+u*(1-T.d0)*T.d1),0,1,30)}); } } else
+ for(const i of idx){ if(T.gap && Math.abs(i/(T.n-1)-.5)*2 < T.gap) continue;const k=(i/(T.n-1)-.5)*2*T.spread+(pre[i][0]-.5)*T.jit,t=k*o.fAng*Math.PI/180,x=Math.sin(t)*(Rc-2),y=cy-Math.cos(t)*(Rc-2),L=r*T.L*(T.lmin+pre[i][1]*(1-T.lmin)),ph=T.ph+(pre[i][0]-.5)*T.phj,col=T.col[i%T.col.length];
+  const P=u=>F(J,x+Math.sin(t)*u*r*T.splay+sway(u,ph,T.amp,T.f)+T.drift*u*u*r,y+u*L);
+  for(let j=0;j<T.bn;j++){const u=j/T.bn,cc=(T.alt&&j%2)?T.alt:col;S.push({t:'drop',quick:true,at:P(u),r:T.br*(T.wv?(1-T.wv/2+T.wv*pre[i][1]):1)*(1-.65*u)*(T.alt&&j%2?.8:1),color:cc[0],light:cc[1]});}
+  S.push({t:'stylus',needle:T.bw,speed:200,rest:.03,pts:curve(P,0,1,24)});}
+}
+for(const J of o.jellies){ for(const X of (J.cross||[])){ const r=J.r; S.push({t:'stylus',needle:X.w,speed:X.sp||260,rest:.03,pts:curve(u=>F(J,(u-.5)*X.len*r,X.y*r+X.a*Math.sin(u*X.f)),0,1,40)}); } }
+for(let i=0;i<(o.specks||0);i++){const p=[30+rnd()*940,20+rnd()*580];S.push({t:'drop',quick:true,at:p,r:1+rnd()*2.2,color:rnd()<.5?6:3,light:-10});}
+// these four rim pulls barely move paint (probe); leave them out
+return S.filter((_,i)=>![62,83,91,106].includes(i));})() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [95 + (3 + a * 3.6) * Math.cos(a + 0), 80 + (3 + a * 3.6) * Math.sin(a + 0)], 12.6, 0, 44) },
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [257 + (3 + a * 3.6) * Math.cos(a + 1), 80 + (3 + a * 3.6) * Math.sin(a + 1)], 12.6, 0, 44) },
