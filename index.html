@@ -144,6 +144,7 @@ const PALETTES = [
   { name: 'Zeytin',    speck: [5, 3, 4, 5, 3], flat: 0.3, c: ['#0a0c08', '#7d0208', '#e06676', '#c8b25a', '#bba64f', '#f4ead0', '#2a0306'], ground: [[5, 0.22], [3, .8, 0.45], [4, .6, 0.405], [3, .45, 0.45], [4, .3, 0.36000000000000004]] },
   { name: 'Tavus',     speck: [4, 1, 2, 4, 3], flat: 0.3, c: ['#145234', '#c48f1f', '#1b7480', '#1a2f86', '#efe2c0', '#0b1322', '#6e3214'], ground: [[5, .7], [2, .2, .4], [6, .06, .4], [5, .3, .6]] },
   { name: 'Nilüfer',   speck: [6, 2, 0, 6, 4], flat: 0.3, c: ['#0f3a22', '#d9531e', '#f2ede0', '#1d1a18', '#e07f98', '#0e3a40', '#2f7a78', '#d8a72a'], ground: [[5, .7], [6, .18, .45], [5, .3, .6]] },
+  { name: 'Erguvan',   speck: [6, 3, 1, 6, 5], flat: 0.3, c: ['#2e2119', '#a3245f', '#d4528f', '#f2a7c9', '#6f8a3a', '#efe8da', '#b9c4c6', '#6b1a3e'], ground: [[5, .8], [6, .22, .6], [5, .4, .6]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1403,6 +1404,32 @@ const REPLAYS = [
   const styles = [{"body":1,"light":-6,"spots":[[-0.3,0.1,0.42,2],[0.4,-0.3,0.25,2]]},{"body":2,"spots":[[0.1,0.2,0.55,1],[-0.5,-0.3,0.35,1]]},{"body":7,"spots":[[-0.3,0,0.45,2]]}];
   for (const [x, y, ang, r, kind] of [[673,348,107,36,0],[390,397,207,36,1],[467,186,327,36,2]]) S.push(...koi(x, y, ang, r, { fork: 0.5, L: 4.8, passes: [[2.6,0,0.25],[1.5,0.12,0.5],[0.8,0.3,0.78],[0.38,0.5,1]], wave: 0.6, ...styles[kind]}));
   return S; })() },
+  { name: 'Erguvan', about: 'A Judas tree in bloom on a pale stone ground veined with grey-blue: a dark trunk drawn from the foot with a flared base, forking again and again into thinner branches, each fork a line of paint pushing the ground aside; then a crown of small drops at every twig, deep magenta, rose and blush, paler towards the light, with wine-dark buds among them, stray blossom past the edge and petals fallen at the foot', aboutTr: 'Gri-mavi damarlı açık renkli battal zeminde çiçek açmış bir erguvan: dipten geniş tabanla çekilen koyu bir gövde, durmadan çatallanıp incelen dallar, her biri zemini iterek açılan bir boya çizgisi; sonra her dal ucunda küçük damlalardan bir taç, koyu macenta, gül ve açık pembe, ışığa doğru açılarak, aralarında şarap renkli tomurcuklar, kenarın dışına taşan çiçekler ve dibe dökülmüş yapraklar', palette: 14, seed: 3, ground: true, steps: (() => {
+    const S = [], tips = [];
+    let seed = 37; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;     // the same tree every time
+    // a branch: a slightly bent line of paint from p in direction a; it forks into two (sometimes three) thinner ones, down to the twigs
+    const branch = (p, a, len, w, d) => {
+      if (d) p = [p[0] - Math.cos(a) * w * 0.8, p[1] - Math.sin(a) * w * 0.8];              // start a little inside the parent, so the fork has no gap
+      const bend = d ? (rnd() - 0.5) * 0.5 : 0.35, q = [p[0] + Math.cos(a) * len, p[1] + Math.sin(a) * len];
+      const m = [(p[0] + q[0]) / 2 - Math.sin(a) * len * bend * 0.3, (p[1] + q[1]) / 2 + Math.cos(a) * len * bend * 0.3];
+      S.push({ t: 'trail', quick: d > 2, color: 0, pts: curve(u => [(1 - u) * (1 - u) * p[0] + 2 * u * (1 - u) * m[0] + u * u * q[0], (1 - u) * (1 - u) * p[1] + 2 * u * (1 - u) * m[1] + u * u * q[1]], 0, 1, 10), r: u => w * (1 - 0.35 * u) * (d ? 1 : 1 + Math.pow(1 - u, 3)) });
+      if (d >= 7) { tips.push(q); return; }
+      const sp = 0.42 + (rnd() - 0.5) * 0.25;
+      branch(q, a - sp * (0.7 + rnd() * 0.6), len * 0.7 * (0.85 + rnd() * 0.3), w * 0.68, d + 1);
+      branch(q, a + sp * (0.7 + rnd() * 0.6), len * 0.7 * (0.85 + rnd() * 0.3), w * 0.68, d + 1);
+      if (d >= 2 && rnd() < 0.3) branch(q, a + (rnd() - 0.5) * 0.3, len * 0.56, w * 0.6, d + 1);
+    };
+    branch([520, 650], -Math.PI / 2 - 0.08, 175, 16, 0);
+    // the blossom: a drop near each twig's end, deep ones first so the paler ones sit inside them, lighter towards the upper right
+    for (const [color, light] of [[1, -6], [2, 0], [3, 6]]) for (const t of tips) { const a = rnd() * 6.283, d = rnd() * 30;
+      S.push({ t: 'drop', quick: true, at: [t[0] + Math.cos(a) * d, t[1] + Math.sin(a) * d], r: 8 * (0.6 + rnd() * 0.6), color, light: light + Math.round(10 * ((t[0] - 500) / 250 - (t[1] - 260) / 160)) }); }
+    for (let i = 0; i < 24; i++) { const t = tips[Math.floor(rnd() * tips.length)]; S.push({ t: 'drop', quick: true, at: [t[0] + (rnd() - 0.5) * 16, t[1] + 6 + rnd() * 10], r: 3 + rnd() * 3, color: 7, light: 0 }); }   // wine-dark buds
+    for (let i = 0; i < 28; i++) { const t = tips[Math.floor(rnd() * tips.length)], a = Math.atan2(t[1] - 380, t[0] - 500), d = 26 + rnd() * 30;          // stray blossom past the edge
+      S.push({ t: 'drop', quick: true, at: [t[0] + Math.cos(a) * d, t[1] + Math.sin(a) * d], r: 2.5 + rnd() * 2.5, color: 2 + (i % 2), light: 0 }); }
+    for (let i = 0; i < 10; i++) S.push({ t: 'drop', quick: true, at: [500 + (rnd() - 0.5) * 560, 420 + rnd() * 180], r: 2 + rnd() * 2, color: 2 + (i % 2), light: 4 });   // petals drifting down
+    for (let i = 0; i < 26; i++) S.push({ t: 'drop', quick: true, at: [500 + (rnd() - 0.5) * 440 * (0.3 + 0.7 * rnd()), 612 + rnd() * 16], r: 2 + rnd() * 3, color: 2 + (i % 2), light: 0 });   // and fallen at the foot
+    return S;
+  })() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [95 + (3 + a * 3.6) * Math.cos(a + 0), 80 + (3 + a * 3.6) * Math.sin(a + 0)], 12.6, 0, 44) },
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [257 + (3 + a * 3.6) * Math.cos(a + 1), 80 + (3 + a * 3.6) * Math.sin(a + 1)], 12.6, 0, 44) },
