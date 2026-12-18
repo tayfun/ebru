@@ -1198,7 +1198,7 @@ const REPLAYS = [
     for (let i = 1; i < 18; i++) { const a = -Math.PI * (-0.1 + 1.2 * i / 18); for (const [n, k] of [[5, 0.36]]) stroke(n * K, hp(95 * Math.cos(a), 95 * Math.sin(a)), B, k); }   // the fringe
     for (const [a, k] of [[-0.14, 0.3], [-0.33, 0.42], [-0.5, 0.34], [-0.7, 0.44], [-0.88, 0.3]]) stroke(8 * K, hp(98 * Math.cos(a * Math.PI), 98 * Math.sin(a * Math.PI)), B, k);       // deeper, uneven cuts: ragged petals
     // each leaf is a drop half way along its line, drawn out to the tip and back to the foot
-    for (const [tx, ty, cx, cy, r] of [[-135, 455, -70, 395, 10], [140, 410, 60, 350, 10], [-95, 330, -5, 340, 10], [120, 290, 15, 310, 11], [-40, 255, -5, 390, 9], [58, 215, 5, 360, 10]]) { const f = bez(FOOT, [500 + cx, cy], [500 + tx, ty]);
+    for (const [tx, ty, cx, cy, r] of [[-135, 455, -70, 395, 10], [140, 410, 60, 350, 10], [-95, 330, -5, 340, 10], [120, 290, 15, 310, 11], [-40, 255, -5, 390, 10], [58, 215, 5, 360, 10]]) { const f = bez(FOOT, [500 + cx, cy], [500 + tx, ty]);
       S.push({ t: 'drop', at: f(0.5), r, ...GREEN });
       taper(v => f(0.5 + 0.5 * v), [[12, 0.45], [7, 0.8], [4, 1], [2, 1.1]]); taper(v => f(0.5 - 0.5 * v), [[12, 0.6], [6, 1]]); }
     // the calyx first, then the stem from inside it along the same line, so the calyx's drop can't push the stem aside
