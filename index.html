@@ -150,6 +150,7 @@ const PALETTES = [
   { name: 'Hilal',     speck: [1, 2, 0, 1, 2], flat: 0.3, c: ["#1d2f66","#2a4384","#5a76b8","#f4dfae","#d9b45a","#060808","#0d1a12","#8ea3d0"], ground: [[0,0.9],[1,0.3,0.5],[0,0.3,0.6]] },
   { name: 'Boğaz',     speck: [4, 7, 3, 6, 5], flat: 0.3, c: ['#050409', '#272a58', '#c2462c', '#e19a32', '#f6e3bf', '#93385a', '#e8b48a', '#cf7550', '#463566', '#7a5873'], ground: [[6, .8], [7, .25, .6], [6, .4, .6]] },
   { name: 'Denizanası', speck: [6, 3, 5, 6, 3], flat: 0.3, c: ["#0c2238","#071521","#1d4a66","#8fc9cf","#6a52a4","#c9577f","#f2e6cf","#e0784a","#2e2160","#2f6a8e","#e9a07c"], ground: [[0,1],[1,0.18,0.5],[0,0.2,0.6]] },
+  { name: 'Sonbahar',  speck: [6, 3, 4, 6, 7], flat: 0.3, c: ['#101818', '#6a200c', '#bb6210', '#94680e', '#3a0c10', '#0f1b1e', '#e8d6b0', '#060b0b'], ground: [[0, .8], [5, .2, .3], [0, .4, .25], [7, .2, .25], [5, .1, .2]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1640,6 +1641,37 @@ for(const J of o.jellies){ for(const X of (J.cross||[])){ const r=J.r; S.push({t
 for(let i=0;i<(o.specks||0);i++){const p=[30+rnd()*940,20+rnd()*580];S.push({t:'drop',quick:true,at:p,r:1+rnd()*2.2,color:rnd()<.5?6:3,light:-10});}
 // these four rim pulls barely move paint (probe); leave them out
 return S.filter((_,i)=>![62,83,91,106].includes(i));})() },
+  { name: 'Sonbahar', about: 'Autumn leaves on a dark stream, on a deep slate stone ground: the stylus drawn down the stream six times in slow waves, combing the stone into feathered current; dark rings laid one inside another where each leaf will float; then six maple leaves in rust, wine, amber and ochre, each a round palm with a paler heart and five lobes, every lobe a drop with a paler one inside drawn out into a point by ever finer needles, the sinuses cut in from outside with a fine needle, the heart drawn out along each lobe into faint veins, and a thin stalk', aboutTr: 'Koyu bir derede sonbahar yaprakları, koyu arduvaz renkli battal zeminde: biz dere boyunca altı kez ağır dalgalarla çekilip battalı tüylü bir akıntıya tarar; her yaprağın yüzeceği yere iç içe koyu halkalar konur; sonra kiremit, şarap, kehribar ve hardal renginde altı akçaağaç yaprağı, her biri açık renkli bir göbeği olan yuvarlak bir aya ve beş dilim; her dilim içine daha açık bir damla konmuş bir damla, giderek incelen bizlerle sivri uca çekilir, dilim araları dışarıdan ince bir bizle oyulur, göbek her dilim boyunca çekilip ince damarlara döner, ve incecik bir sap', palette: 20, seed: 3, ground: true, steps: (() => {
+    const S = [];
+    let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;     // the same leaves every time
+    // the current: six slow waves of the stylus drawn down the stream, back and forth, combing the stone ground into feathered flow
+    for (let i = 0; i < 6; i++) S.push({ t: 'stylus', w: 3, speed: 420, pts: curve(u => { const x = -80 + 1160 * (i % 2 ? 1 - u : u); return [x, 120 + 0.48 * x - 330 + i * 130 + 30 * Math.sin(x / 150 + i)]; }, 0, 1, 60) });
+    // the leaves: [x, y, size, which way the top lobe points (degrees), colour, light]
+    const LEAVES = [[545, 315, 125, -80, 1, -6], [290, 205, 84, -125, 4, -4], [800, 470, 92, -25, 2, -4], [110, 120, 58, -160, 3, -8], [300, 545, 64, -100, 1, -2], [860, 620, 50, 40, 3, -8]];
+    // under each leaf a ripple: three dark rings one inside another
+    for (const [x, y, s] of LEAVES) for (let i = 0; i < 3; i++) S.push({ t: 'drop', quick: true, at: [x, y], r: s * 0.75 * (1 - i * 0.2), color: [7, 0][i % 2], light: 0 });
+    // a lobe: a drop with a paler one inside it, drawn out from its middle into a point by ever finer needles, bending a little as it goes
+    const lobe = (p, a, len, r, color, light, bend) => {
+      S.push({ t: 'drop', at: p, r, color, light }, { t: 'drop', at: p, r: r * 0.5, color, light: light + 6 });
+      const P = u => { const d = 0.4 * r + (len - 0.4 * r) * u, b = a + bend * u * u; return [p[0] + Math.cos(b) * d, p[1] + Math.sin(b) * d]; };
+      for (const [n, k] of [[1.2, 0.35], [0.7, 0.7], [0.35, 1]]) S.push({ t: 'stylus', needle: n * r, speed: 260, rest: 0.1, pts: curve(P, 0, k, 10) });
+    };
+    // a maple leaf: a round palm with a paler heart, five lobes around it, the sinuses between them cut in from outside with a fine needle,
+    // the pale heart drawn out along each lobe into faint veins, and a stalk
+    const leaf = (x, y, s, deg, color, light) => {
+      const a = deg * Math.PI / 180, c = [x + Math.cos(a) * s * 0.08, y + Math.sin(a) * s * 0.08];
+      S.push({ t: 'drop', at: c, r: s * 0.36, color, light }, { t: 'drop', at: c, r: s * 0.26, color, light: light + 8 });
+      const lobes = [[0, 1, 0], [0.9, 0.88, -0.15], [-0.9, 0.88, 0.15], [1.9, 0.5, -0.2], [-1.9, 0.5, 0.2]].map(([an, k, bend]) => [an + (rnd() - 0.5) * 0.15, k * (1 + (rnd() - 0.5) * 0.125), bend]);
+      for (const [an, k, bend] of lobes) { const A = a + an, d = s * 0.45 * (0.7 + 0.3 * k); lobe([x + Math.cos(A) * d, y + Math.sin(A) * d], A, s * k, s * 0.22 * (0.6 + 0.4 * k), color, light, bend); }
+      const ls = lobes.map(q => q[0]).sort((p, q) => p - q);
+      for (let i = 0; i < ls.length - 1; i++) { const A = a + (ls[i] + ls[i + 1]) / 2; S.push({ t: 'stylus', needle: s * 0.07, speed: 260, rest: 0.1, pts: curve(u => [x + Math.cos(A) * s * (0.75 - 0.37 * u), y + Math.sin(A) * s * (0.75 - 0.37 * u)], 0, 1, 8) }); }
+      for (const [an, k] of lobes) { if (s * k * 0.72 < 20) continue; const A = a + an; const d0 = s * 0.02 + (s > 75 ? 13 : 0); S.push({ t: 'stylus', needle: s * 0.03, speed: 260, rest: 0.1, pts: curve(u => [x + Math.cos(A) * (d0 + (s * k * 0.72 - d0) * u), y + Math.sin(A) * (d0 + (s * k * 0.72 - d0) * u)], 0, 1, 10) }); }
+      const sa = a + Math.PI + 0.15;
+      S.push({ t: 'trail', quick: true, push: false, color, light: -8, pts: curve(u => [x + Math.cos(sa + 0.35 * u * u) * s * (0.35 + 0.7 * u), y + Math.sin(sa + 0.35 * u * u) * s * (0.35 + 0.7 * u)], 0, 1, 12), r: u => 2.4 * (1 - 0.6 * u) * s / 120 });
+    };
+    for (const L of LEAVES) leaf(...L);
+    return S;
+  })() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [95 + (3 + a * 3.6) * Math.cos(a + 0), 80 + (3 + a * 3.6) * Math.sin(a + 0)], 12.6, 0, 44) },
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [257 + (3 + a * 3.6) * Math.cos(a + 1), 80 + (3 + a * 3.6) * Math.sin(a + 1)], 12.6, 0, 44) },
