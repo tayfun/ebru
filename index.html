@@ -143,6 +143,7 @@ const PALETTES = [
   { name: 'Karanfil',  speck: [4, 3, 4, 3, 4], flat: 0.35, c: ['#0e5536', '#dc2320', '#f4aebb', '#a6c1ea', '#a2bee9', '#99b5e2', '#2b2380', '#eceaf6', '#efcd2c', '#3a2a12'], ground: [[3, .8], [4, .5, .9], [5, .45, .8], [3, .3, .6], [4, .25, .5]] },
   { name: 'Zeytin',    speck: [5, 3, 4, 5, 3], flat: 0.3, c: ['#0a0c08', '#7d0208', '#e06676', '#c8b25a', '#bba64f', '#f4ead0', '#2a0306'], ground: [[5, 0.22], [3, .8, 0.45], [4, .6, 0.405], [3, .45, 0.45], [4, .3, 0.36000000000000004]] },
   { name: 'Tavus',     speck: [4, 1, 2, 4, 3], flat: 0.3, c: ['#145234', '#c48f1f', '#1b7480', '#1a2f86', '#efe2c0', '#0b1322', '#6e3214'], ground: [[5, .7], [2, .2, .4], [6, .06, .4], [5, .3, .6]] },
+  { name: 'Nilüfer',   speck: [6, 2, 0, 6, 4], flat: 0.3, c: ['#0f3a22', '#d9531e', '#f2ede0', '#1d1a18', '#e07f98', '#0e3a40', '#2f7a78', '#d8a72a'], ground: [[5, .7], [6, .18, .45], [5, .3, .6]] },
 ];
 let palIdx = 0, colorIdx = -1, autoIdx = 0, tool = 'stylus';
 try { palIdx = Math.max(0, PALETTES.findIndex(p => p.name === localStorage.getItem('ebru.palette'))); } catch (e) {}      // a chosen palette is kept until the tray is cleared
@@ -1369,6 +1370,35 @@ const REPLAYS = [
         { t: 'drop', quick: true, at: t, r: hr * 0.22, color: 2, light: 10 }, { t: 'drop', quick: true, at: t, r: hr * 0.11, color: 1 }); }
     return S;
   })() },
+  { name: 'Nilüfer', about: 'A koi pond: lily pads of deep green, each a drop notched with a fine needle, three lotuses of pink, white and gold rings with their petals cut in, and three koi circling the open water, each one drop with its patches laid on top and drawn out from the head along a curving spine by ever narrower needles, then split at the tail', aboutTr: 'Bir koi havuzu: koyu yeşil nilüfer yaprakları, her biri ince bir bizle oyulmuş bir damla; pembe, beyaz ve altın halkalardan, yaprakları kesilmiş üç nilüfer çiçeği; açık suda dönen üç koi balığı, her biri üstüne benekleri konmuş tek bir damla, kıvrık bir omurga boyunca giderek incelen bizlerle başından çekilir, sonra kuyruğu ikiye ayrılır', palette: 13, seed: 3, ground: true, steps: (() => { const FL = [[300,260,1],[560,90,7],[770,250,1],[250,400,7],[560,480,1],[700,590,7],[180,300,1],[820,380,7]]; const koi = (x, y, ang, r, o = {}) => { const S = [], a = ang * Math.PI / 180, d = [Math.cos(a), Math.sin(a)], n = [-d[1], d[0]];
+  const P = (f, s = 0) => [x + d[0] * f * r + n[0] * s * r, y + d[1] * f * r + n[1] * s * r];      // f towards the tail, s across, in drop radii
+  const L = o.L ?? 5, bend = o.bend ?? 0;
+  const spine = u => { const f = L * u, s = o.wave ? o.wave * Math.sin(Math.PI * 1.6 * u) * u : bend * u * u; return P(f, s); };
+  S.push({t:'drop', at: P(0), r, color: o.body ?? 1});
+  for (const [f, s, k, c] of (o.spots || [])) S.push({t:'drop', at: P(f, s), r: r * k, color: c});
+  for (const [nd, k0, k] of (o.passes || [[2.5, 0, 0.35], [1.3, 0.2, 0.75], [0.6, 0.45, 1]])) S.push({t:'stylus', needle: nd * r, speed: 260, rest: 0.1, pts: curve(spine, k0, k, 12)});
+  if (o.fork) { const tip = spine(o.forkAt ?? 0.9), [ax, ay] = spine(0.85), [bx, by] = spine(1), ta = Math.atan2(by - ay, bx - ax);
+    for (const sd of [-1, 1]) { const fa = ta + sd * o.fork; S.push({t:'stylus', needle: (o.fn ?? 0.35) * r, speed: 200, rest: 0.1, pts: curve(u => [tip[0] + Math.cos(fa) * u * r * (o.fl ?? 1.4), tip[1] + Math.sin(fa) * u * r * (o.fl ?? 1.4)], 0, 1, 6)}); } }
+  if (o.fins) { const [hx, hy] = spine(0), [h2x, h2y] = spine(0.1), ha = Math.atan2(h2y - hy, h2x - hx), c = Math.cos(ha), s = Math.sin(ha);
+    for (const sd of [-1, 1]) { const q = [hx + c * r * 0.9 - s * sd * r * 0.75, hy + s * r * 0.9 + c * sd * r * 0.75], fa = ha + sd * 0.8;
+      S.push({t:'drop', at: q, r: r * o.fins, color: o.fc ?? o.body ?? 1});
+      S.push({t:'stylus', needle: 2.5 * r * o.fins, speed: 220, rest: 0.1, pts: curve(u => [q[0] + Math.cos(fa) * u * r * 1.0, q[1] + Math.sin(fa) * u * r * 1.0], 0, 1, 6)}); } }
+  for (const [u, s, k, c] of (o.late || [])) { const [px, py] = spine(u); const [qx, qy] = spine(Math.min(1, u + 0.05)), l = Math.hypot(qx - px, qy - py) || 1; S.push({t:'drop', at: [px - (qy - py) / l * s * r, py + (qx - px) / l * s * r], r: r * k, color: c}); }
+  return S; }, pad = (x, y, r, deg, o = {}) => { const S = [], a = deg * Math.PI / 180;
+  S.push({t:'drop', at:[x, y], r, color: 0});
+  if (o.inner) S.push({t:'drop', at:[x, y], r: r * o.inner, color: 0, light: 8});
+  S.push({t:'stylus', needle: (o.n ?? 0.18) * r, speed: 200, rest: 0.1, pts: curve(u => [x + Math.cos(a) * r * ((o.start ?? 1.6) * (1 - u)), y + Math.sin(a) * r * ((o.start ?? 1.6) * (1 - u))], 0, 1, 8)});
+  return S; }, lotus = (x, y, r, o = {}) => { const S = [], k = o.petals ?? 8;
+  S.push({t:'drop', at:[x, y], r, color: 4, light: o.dark ?? -6}, {t:'drop', at:[x, y], r: r * 0.72, color: 4, light: 6}, {t:'drop', at:[x, y], r: r * 0.42, color: 2}, {t:'drop', at:[x, y], r: r * 0.2, color: 7});
+  for (let i = 0; i < k; i++) { const a = (i / k + (o.rot ?? 0)) * 2 * Math.PI; S.push({t:'stylus', needle: (o.n ?? 0.12) * r, speed: 200, rest: 0.1, pts: curve(u => [x + Math.cos(a) * r * (1.5 - (1.5 - (o.depth ?? 0.5)) * u), y + Math.sin(a) * r * (1.5 - (1.5 - (o.depth ?? 0.5)) * u)], 0, 1, 8)}); }
+  if (o.tips) for (let i = 0; i < k; i++) { const a = ((i + 0.5) / k + (o.rot ?? 0)) * 2 * Math.PI; S.push({t:'stylus', needle: o.tips * r, speed: 200, rest: 0.1, pts: curve(u => [x + Math.cos(a) * r * (0.75 + 0.5 * u), y + Math.sin(a) * r * (0.75 + 0.5 * u)], 0, 1, 6)}); }
+  return S; }, S = []; for (const [x, y, c] of FL) S.push({t:'drop', at:[x, y], r: 7, color: c});
+  for (let i = 0; i < 7; i++) { const y0 = 40 + i * 90; S.push({t:'stylus', w: 10, speed: 420, pts: curve(u => [-80 + 1160 * (i % 2 ? 1 - u : u), y0 + 14 * Math.sin(u * 9 + i)], 0, 1, 30)}); }
+  for (const [x, y, r, d, inner] of [[110,120,95,30,0.6],[905,95,80,200,0.6],[888,528,95,160,0.6],[140,530,70,330,0.6],[420,628,40,250,0],[330,40,40,100,0]]) S.push(...pad(x, y, r, d, {n: 0.22, inner}));
+  for (const [x, y, r, rot] of [[120,125,40,0.05],[878,522,41,0.1],[912,92,26,0.2]]) S.push(...lotus(x, y, r, {rot, tips: 0.22, petals: 9}));
+  const styles = [{"body":1,"light":-6,"spots":[[-0.3,0.1,0.42,2],[0.4,-0.3,0.25,2]]},{"body":2,"spots":[[0.1,0.2,0.55,1],[-0.5,-0.3,0.35,1]]},{"body":7,"spots":[[-0.3,0,0.45,2]]}];
+  for (const [x, y, ang, r, kind] of [[673,348,107,36,0],[390,397,207,36,1],[467,186,327,36,2]]) S.push(...koi(x, y, ang, r, { fork: 0.5, L: 4.8, passes: [[2.6,0,0.25],[1.5,0.12,0.5],[0.8,0.3,0.78],[0.38,0.5,1]], wave: 0.6, ...styles[kind]}));
+  return S; })() },
   { name: 'Bülbül yuvası', about: 'Nightingale’s nest: small spirals wound into the ground, row after row', aboutTr: 'Bülbül yuvası: zemine sıra sıra sarılmış küçük sarmallar', palette: 0, seed: 14, ground: true, steps: [
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [95 + (3 + a * 3.6) * Math.cos(a + 0), 80 + (3 + a * 3.6) * Math.sin(a + 0)], 12.6, 0, 44) },
     { t: 'stylus', w: 14, speed: 300, pts: curve(a => [257 + (3 + a * 3.6) * Math.cos(a + 1), 80 + (3 + a * 3.6) * Math.sin(a + 1)], 12.6, 0, 44) },
